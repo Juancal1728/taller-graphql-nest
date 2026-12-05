@@ -1,277 +1,151 @@
-# GraphQL API — Taller Backend NodeJS (ICESI)
+# Taller GraphQL con NestJS
 
-GraphQL API built with NestJS 11, Apollo Server 5, TypeORM and PostgreSQL. It is the GraphQL migration of the REST workshop API, extended with the business logic of MealMap (catalog, macros, fridge suggestions, weekly meal plan and shopping list). Authentication uses JWT, and access is controlled by roles.
+Migración de la API REST `2026-2-parcial-final-api` a GraphQL (code-first) con NestJS 11, TypeORM y PostgreSQL. Incluye la lógica de negocio de MealMap (macros, plan semanal, nevera y lista de compras) y la relación entre proyectos, estudiantes y comentarios con reacciones.
 
-- **Deployed API:** `https://<your-service>.onrender.com/graphql` (see [Deploy on Render](#deploy-on-render))
-- **REST → GraphQL mapping:** [`docs/mapeo-rest-graphql.md`](docs/mapeo-rest-graphql.md)
-- **Reusable fragments:** [`docs/operations/fragments.graphql`](docs/operations/fragments.graphql)
-- **Postman collection:** [`postman/taller-graphql-nest.postman_collection.json`](postman/taller-graphql-nest.postman_collection.json)
+- Endpoint GraphQL: `http://localhost:9000/graphql` (local). En Render: `https://<tu-servicio>.onrender.com/graphql`.
+- Sandbox de Apollo: el mismo endpoint, abierto en el navegador.
+- Mapeo completo REST → GraphQL: [docs/mapeo-rest-graphql.md](docs/mapeo-rest-graphql.md).
+- Plan, decisiones y cumplimiento de la guía: [docs/proceso-y-plan.md](docs/proceso-y-plan.md).
 
-## Modules
+## Requisitos
 
-| Module | What it does | Links to |
-|---|---|---|
-| Users | `signup`, `login`, `me`, and superadmin CRUD (`createUser`, `updateUser`, `deleteUser`). Also stores macro goals. | Projects, fridge, meal plan |
-| Projects (`club`) | CRUD. The owner or an admin manages each project. Students can be added by email. | Users (owner), comments, students |
-| Comments and reactions (module 2) | Comments on a project, editable by author or admin. One reaction per user and comment. | Projects, users |
-| Students and programs | Students with grades, programs with enrolled students. | Projects (members), programs |
-| Catalog | Categories, ingredients and recipes with macros per serving. Read-only, seeded by `runSeed`. | Fridge, meal plan |
-| Fridge | Ingredients a user has at home, and recipe suggestions (with up to N missing ingredients). | Catalog, users |
-| Meal plan | Weekly plan from the user's macro goals, plus the shopping list for that plan. | Catalog, users |
-| Seed | `runSeed` (superadmin): resets students, programs and projects, and reloads the sample data. | All |
+- Node.js 24
+- pnpm 11. La versión queda fijada en `package.json`; con Corepack basta `corepack enable`.
+- Docker, para PostgreSQL local.
 
-### Module 2: how the entities link
+## Inicio rápido
 
-- A **comment** belongs to one project and one author.
-- A **reaction** belongs to one comment and one user. Reacting again changes the type.
-- A **student** can belong to one project and to one program. A project can have up to `maxMembers` students.
-- A **fridge item** links a user to an ingredient.
-- A **meal plan** has entries that link a day and a meal type to a recipe. The shopping list is computed from those entries.
+```bash
+corepack enable
+pnpm install
+cp .env.example .env
+docker compose up -d --wait db
+pnpm run start:dev
+```
 
-## Quick start
+PostgreSQL queda en el puerto `5433` (base `compunet3_final`). Las tablas se crean al arrancar, porque `DB_SYNC=true`.
 
-Requirements: Node.js 24, npm and Docker (for PostgreSQL).
+## Variables de entorno
 
-1. Start PostgreSQL on port 5433:
+| Variable | Obligatoria | Descripción |
+| --- | --- | --- |
+| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USERNAME`, `DB_PASSWORD` | Sí, en local | Conexión a PostgreSQL. |
+| `DATABASE_URL` | Sí, en Render | Cadena de conexión completa. Si existe, reemplaza a las variables `DB_*`. |
+| `DB_SSL` | No | `true` activa SSL. Render lo necesita. |
+| `DB_SYNC` | No | `true` crea o ajusta las tablas al arrancar. Por defecto activo. |
+| `JWT_SECRET` | Sí | Secreto para firmar los tokens (expiran en 1 hora). |
+| `SUPERADMIN_EMAIL`, `SUPERADMIN_PASSWORD` | Recomendadas | Crean el superadmin al arrancar, o le asignan el rol si la cuenta ya existe. Es idempotente. |
+| `CORS_ORIGIN` | No | Orígenes permitidos para el navegador, separados por coma. Sin valor, ningún origen cruzado está permitido. |
+| `PORT` | No | Puerto del servidor. Por defecto `9000`. |
 
-   ```bash
-   docker compose up -d db
-   ```
+## Autenticación y roles
 
-2. Install dependencies and create your `.env`:
+1. `signup` crea una cuenta con rol `user`. No se puede elegir otro rol al registrarse.
+2. `login` devuelve `{ token, user }`. El token va en la cabecera `Authorization: Bearer <token>`.
+3. Los roles son `superadmin` y `user`. Solo un superadmin puede crear usuarios con otro rol (`createUser`, `updateUser`).
+4. El superadmin inicial se crea desde `SUPERADMIN_EMAIL` y `SUPERADMIN_PASSWORD`. No hay una forma pública de crear un superadmin.
 
-   ```bash
-   npm install
-   cp .env.example .env
-   ```
+| Rol | Puede |
+| --- | --- |
+| `superadmin` | Administrar usuarios, programas, estudiantes (eliminar), el seed y cualquier proyecto o comentario. |
+| `user` | Crear estudiantes, gestionar sus propios proyectos, comentar, reaccionar, usar su nevera y su plan semanal. |
 
-3. Start the server:
+Los permisos se verifican con `@Auth(...)`, que combina el guard JWT con el guard de rol. El usuario autenticado se obtiene con `@GetUser()`.
 
-   ```bash
-   npm run start:dev
-   ```
+## Operaciones
 
-4. Open <http://localhost:9000/graphql> (Apollo Sandbox).
+La tabla resume las operaciones principales. La lista completa, con equivalencias REST, está en [docs/mapeo-rest-graphql.md](docs/mapeo-rest-graphql.md).
 
-The tables are created at startup because `DB_SYNC` defaults to `true`. The generated schema is written to [`src/schema.gql`](src/schema.gql).
+| Operación | Rol requerido | Tipo |
+| --- | --- | --- |
+| `signup(signupInput)` | Público | Mutación |
+| `login(loginInput)` | Público | Mutación |
+| `me` | Autenticado | Consulta |
+| `createUser`, `updateUser`, `deleteUser` | superadmin | Mutación |
+| `createProgram`, `bulkCreatePrograms`, `assignStudents` | superadmin | Mutación |
+| `programs(paginationInput)`, `program(id)` | Autenticado | Consulta |
+| `createStudent`, `updateStudent` | Autenticado | Mutación |
+| `removeStudent(id)` | superadmin | Mutación |
+| `students(paginationInput)`, `student(term)` | Autenticado | Consulta |
+| `createClub(createClubInput)` | Autenticado | Mutación |
+| `clubs(paginationInput)` | Autenticado (el superadmin ve todos) | Consulta |
+| `club(id)` | Dueño o superadmin | Consulta |
+| `updateClub`, `deleteClub(id)` | Dueño o superadmin | Mutación |
+| `addClubMembers(id, addMembersInput)` | Dueño o superadmin | Mutación |
+| `addComment(createCommentInput)` | Autenticado | Mutación |
+| `commentsByClub(clubId, paginationInput)` | Autenticado | Consulta |
+| `updateComment`, `deleteComment` | Autor o superadmin | Mutación |
+| `reactToComment(commentId, type)`, `removeReaction(commentId)` | Autenticado | Mutación |
+| `categories`, `ingredients`, `recipes`, `recipe(id)` | Autenticado | Consulta |
+| `updateMacroGoals`, `generateMealPlan`, `currentMealPlan`, `shoppingList` | Autenticado | Mutación o consulta |
+| `fridgeItems`, `fridgeSuggestions(maxMissing)` | Autenticado | Consulta |
+| `addFridgeIngredient`, `removeFridgeIngredient` | Autenticado | Mutación |
+| `runSeed` | superadmin | Mutación (borra estudiantes, programas y proyectos, y recarga datos de ejemplo) |
 
-## Configuration
+## Reglas de entrada
 
-| Variable | Required | Purpose |
-|---|---|---|
-| `DATABASE_URL` | Render | Full connection string. If set, the `DB_*` variables are ignored. |
-| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USERNAME`, `DB_PASSWORD` | Local | Connection parts when `DATABASE_URL` is not set. |
-| `DB_SSL` | Render: `true` | Enables SSL with `rejectUnauthorized: false`, which Render needs for external connections. |
-| `DB_SYNC` | No (default `true`) | Creates or adjusts tables at startup. Set `false` once you use migrations. |
-| `JWT_SECRET` | Yes | Signs the JWT. Use a long random value. |
-| `SUPERADMIN_EMAIL`, `SUPERADMIN_PASSWORD` | Recommended | Creates the superadmin at startup, or adds the `super-user` role to an existing account with that email. Idempotent. |
-| `PORT` | No (default `9000`) | HTTP port. Render sets it automatically. |
+- Los IDs son UUID. Un ID con otro formato responde `BAD_REQUEST`.
+- La paginación usa `paginationInput: { limit, skip }`. `limit` va de 1 a 100 y, si se omite, son 10 registros. `skip` es 0 o más.
+- Los correos se validan con formato de correo.
+- Los campos desconocidos en un input se rechazan (`forbidNonWhitelisted`).
 
-## Authentication
-
-1. Run `signup` or `login`, then copy the `token` from the response. It expires after one hour.
-2. Send it in every protected operation:
-
-   ```
-   Authorization: Bearer <token>
-   ```
-
-New accounts get the `teacher` role. `admin` and `super-user` are assigned in the database, or by a superadmin with `createUser` or `updateUser`. The superadmin account is created from `SUPERADMIN_EMAIL` and `SUPERADMIN_PASSWORD` at startup.
-
-## Roles
-
-| Role | Value | Can |
-|---|---|---|
-| Superadmin | `super-user` | Manage users. Run the seed. Manage any project or comment. |
-| Administrator | `admin` | Create and manage programs and students (remove). Manage any project or comment. |
-| Teacher (default) | `teacher` | Create students, own projects, comments and reactions, the fridge and the meal plan. |
-
-Every operation that needs a role or ownership is listed below.
-
-## Operations
-
-### Queries
-
-| Operation | Allowed |
-|---|---|
-| `me` | Authenticated |
-| `users` | Authenticated |
-| `clubs(paginationInput)` | Authenticated. Your own projects; an admin sees all of them. |
-| `club(id)` | Owner or admin |
-| `commentsByClub(clubId)` | Authenticated. Newest first. |
-| `students(paginationInput)` | Authenticated |
-| `student(term)` | Authenticated. `term` is an id, a name or a nickname. |
-| `programs(paginationInput)` | Authenticated |
-| `program(id)` | Authenticated. Includes its students. |
-| `categories` | Authenticated |
-| `ingredients(paginationInput)` | Authenticated |
-| `recipes(paginationInput)` | Authenticated |
-| `recipe(id)` | Authenticated. Includes ingredients. |
-| `fridgeItems` | Authenticated. Your own fridge. |
-| `fridgeSuggestions(maxMissing)` | Authenticated. `maxMissing` from 0 to 10, default 0. |
-| `currentMealPlan` | Authenticated. Your plan for this week. |
-| `shoppingList` | Authenticated. Your shopping list for this week. |
-
-### Mutations
-
-| Operation | Allowed |
-|---|---|
-| `signup(signupInput)` | Public |
-| `login(loginInput)` | Public |
-| `updateMacroGoals(macroGoalsInput)` | Authenticated. Your own goals; required before generating a plan. |
-| `createUser(createUserInput)` | `super-user` |
-| `updateUser(id, updateUserInput)` | `super-user`. Only the fields you send change. |
-| `deleteUser(id)` | `super-user`. You cannot delete your own account. |
-| `createClub(createClubInput)` | Authenticated. You become the owner. |
-| `updateClub(id, updateClubInput)` | Owner or admin |
-| `deleteClub(id)` | Owner or admin |
-| `addClubMembers(id, addMembersInput)` | `admin` or `teacher`, and owner or admin. Adds existing students by email, respecting `maxMembers`. All or nothing. |
-| `addComment(createCommentInput)` | Authenticated |
-| `updateComment(id, updateCommentInput)` | Author or admin |
-| `deleteComment(id)` | Author or admin |
-| `reactToComment(commentId, type)` | Authenticated |
-| `removeReaction(commentId)` | Authenticated. Removes your own reaction. |
-| `createStudent(createStudentInput)` | `teacher` |
-| `updateStudent(id, updateStudentInput)` | Authenticated. Grades, if sent, replace the previous ones. |
-| `removeStudent(id)` | `admin` |
-| `createProgram(createProgramInput)` | `admin` |
-| `bulkCreatePrograms(bulkCreateProgramInput)` | `admin`. All or nothing. |
-| `assignStudents(id, assignStudentsInput)` | `admin`. Keeps the students the program already has. |
-| `addFridgeIngredient(ingredientId)` | Authenticated |
-| `removeFridgeIngredient(ingredientId)` | Authenticated |
-| `generateMealPlan` | Authenticated. Builds this week's plan from your goals and replaces the current week's plan. |
-| `runSeed` | `super-user`. **Deletes students, programs and projects**, then reloads the sample data. |
-
-The full schema is in [`src/schema.gql`](src/schema.gql).
-
-### How the plan and the shopping list work
-
-- `generateMealPlan` fills 7 days with breakfast, lunch, dinner and snack. Each meal gets a share of the daily calories and macros (25%, 35%, 30% and 10%). The planner penalizes recipes already used in the week, so it spreads them out. It runs inside a transaction, so a failed run keeps the previous plan.
-- `shoppingList` sums the ingredients of the plan's recipes and rounds each quantity up. Labels use Spanish units (`kg`, `L`, `unidad`).
-- `fridgeSuggestions` returns recipes with at most `maxMissing` missing ingredients. `canPrepare` is true when nothing is missing.
-
-## Input rules
-
-| Field | Rule |
-|---|---|
-| `password` | 8 to 16 characters |
-| `email` | Valid email. Stored in lowercase. |
-| `roles` | Any of `admin`, `teacher`, `super-user` |
-| `macroGoals` | `dailyCalories` 500 to 10000. `dailyProtein`, `dailyCarbs`, `dailyFat` 0 to 1000. All required. |
-| `maxMembers` | Integer from 1 to 100 |
-| `emails` (add members) | One or more valid emails of existing students |
-| `content` (comment) | 1 to 1000 characters |
-| `limit`, `skip` | `limit` positive. `skip` zero or positive; omit it to start from the first record. Default `limit` is 10. |
-| `age` (student) | Integer from 1 to 120 |
-| `gender` (student) | `Male`, `Female` or `Other` |
-| `grade` (grades) | Integer from 0 to 5 |
-| `code` (program) | 3 to 6 uppercase letters, unique |
-| `type` (reaction) | `LIKE`, `LOVE` or `INSIGHTFUL` |
-| `maxMissing` (fridge) | Integer from 0 to 10 |
-
-## Fragments
-
-The shared selections are in [`docs/operations/fragments.graphql`](docs/operations/fragments.graphql):
-
-| Fragment | On | Used by |
-|---|---|---|
-| `UserBasic` | `User` | Login, signup, users, comment authors, reactions |
-| `CommentFields` | `Comment` | Comments by project, add and update comment |
-| `IngredientFields` | `Ingredient` | Catalog, recipe detail, fridge, suggestions |
-| `RecipeCard` | `Recipe` | Recipe lists, suggestions, meal plan entries |
-| `MealPlanFields` | `MealPlan` | Generate and read the plan |
-| `ShoppingFields` | `ShoppingItem` | Shopping list |
-
-Example, using two fragments in one query:
+Ejemplo de consulta paginada:
 
 ```graphql
-query FridgeSuggestions($maxMissing: Int) {
-  fridgeSuggestions(maxMissing: $maxMissing) {
-    canPrepare
-    matchedIngredients
-    totalIngredients
-    recipe { ...RecipeCard }
-    missingIngredients { ...IngredientFields }
+query Proyectos {
+  clubs(paginationInput: { limit: 5, skip: 0 }) {
+    id
+    name
+    members { id fullName }
   }
 }
 ```
 
-The Postman collection includes only the fragments that each request uses, because GraphQL rejects fragments that nothing references.
+## Fragments
 
-## Errors
+Los fragments reutilizables están en [docs/operations/fragments.graphql](docs/operations/fragments.graphql): `UserBasic`, `CommentFields`, `IngredientFields`, `RecipeCard`, `MealPlanFields` y `ShoppingFields`. La colección de Postman los usa en las peticiones.
 
-Every error has `message` and `extensions.code`.
+## Errores
 
-| Code | When |
-|---|---|
-| `UNAUTHENTICATED` | Missing, invalid or expired token |
-| `BAD_REQUEST` | Input validation failed. `message` lists each field problem, separated by `;`. |
+Las respuestas GraphQL siempre son HTTP 200 con un arreglo `errors`. Cada error trae `message` y `extensions.code`.
 
-Permission, ownership and not-found errors return a readable message in Spanish, for example "Solo el creador o un administrador puede modificar este proyecto". Password hashes are never exposed: the `User` type has no `password` field.
+| Código | Cuándo ocurre | Ejemplo |
+| --- | --- | --- |
+| `UNAUTHENTICATED` | Falta el token, no es válido o el login falla | `me` sin cabecera `Authorization` |
+| `FORBIDDEN` | El rol no alcanza, o no eres dueño del recurso | Un `user` ejecuta `createUser` |
+| `NOT_FOUND` | El recurso no existe | `deleteComment` con un UUID inexistente |
+| `BAD_REQUEST` | Un input no pasa la validación | `signup` con un correo inválido |
+| `CONFLICT` | Choca con un dato único | Un correo de estudiante o un nombre de proyecto repetido |
+| `GRAPHQL_VALIDATION_FAILED` | La consulta no coincide con el esquema | Un campo que no existe |
+| `INTERNAL_SERVER_ERROR` | Error no previsto. El mensaje es genérico; la traza solo se muestra fuera de producción | — |
 
-## Postman collection
+## Postman
 
-Import [`postman/taller-graphql-nest.postman_collection.json`](postman/taller-graphql-nest.postman_collection.json). Run the folders in order:
+Colección: [postman/taller-graphql-nest.postman_collection.json](postman/taller-graphql-nest.postman_collection.json). Variables: `baseUrl`, `email`, `password` y `memberEmail`. Para las peticiones de superadmin, inicia sesión con una cuenta `superadmin`.
 
-1. **Autenticación**: run **Signup** (or **Login** if the user already exists). It stores `token` and `userId`.
-2. **Usuarios**, **Macros**, **Catálogo**, **Nevera**, **Plan semanal**: run in order. They store `ingredientId` and `recipeId` from the catalog.
-3. **Estudiantes** and **Programas**: create the student `memberEmail` used later in **Proyectos**.
-4. **Proyectos**, **Comentarios**, **Reacciones**: run in order. They store `clubId` and `commentId`.
-5. **Seed**: superadmin only, and it deletes students, programs and projects first.
+## Despliegue en Render
 
-The collection variables `baseUrl`, `email`, `password` and `memberEmail` can be changed. For superadmin requests, log in with a `super-user` account.
-
-## Deploy on Render
-
-The repository includes [`render.yaml`](render.yaml), a Render Blueprint with a PostgreSQL database and a web service.
-
-1. In Render, choose **New > Blueprint** and connect this GitHub repository.
-2. When Render asks for `SUPERADMIN_EMAIL` and `SUPERADMIN_PASSWORD`, enter them. They are not stored in the repository.
-3. Wait for the first deploy. The build runs `npm ci && npm run build`; the service runs `npm run start:prod`.
-4. Open `https://<your-service>.onrender.com/graphql` and run `login` with the superadmin credentials.
-5. Run `runSeed` to load the catalog and the sample data.
-
-`JWT_SECRET` is generated by Render. `DATABASE_URL` comes from the database, and `DB_SSL=true` enables SSL for it.
-
-The free plan sleeps after 15 minutes without traffic, so the first request after a pause can take several seconds.
+1. En Render: **New > Blueprint** y conecta este repositorio. `render.yaml` crea la base y el servicio.
+2. Cuando Render pida `SUPERADMIN_EMAIL` y `SUPERADMIN_PASSWORD`, escríbelos ahí. No van en el repositorio.
+3. El build ejecuta `corepack enable && pnpm install --frozen-lockfile && pnpm run build`, y el servicio arranca con `pnpm run start:prod`.
+4. Si la base ya existía con los roles anteriores (`super-user`, `teacher`, `admin`), bórrala y créala de nuevo: los valores de roles cambiaron.
+5. URL del servicio: `https://<tu-servicio>.onrender.com/graphql` (se completa cuando el despliegue termine).
 
 ## Scripts
 
-| Command | Purpose |
-|---|---|
-| `npm run start:dev` | Run in watch mode |
-| `npm run build` | Compile to `dist/` |
-| `npm run start:prod` | Run the compiled build |
-| `npm test` | Unit tests (Jest, 46 tests) |
-| `npm run test:e2e` | End-to-end tests against the GraphQL endpoint (23 tests). Needs PostgreSQL running. |
-| `npm run lint` | Lint and fix |
-| `npm run format` | Format with Prettier |
+| Comando | Qué hace |
+| --- | --- |
+| `pnpm run start:dev` | Modo watch |
+| `pnpm run build` | Compila a `dist/` |
+| `pnpm run start:prod` | Ejecuta el build compilado |
+| `pnpm test` | Pruebas unitarias (Jest, 46 pruebas) |
+| `pnpm run test:e2e` | Pruebas end-to-end contra el endpoint (27 pruebas). Necesita PostgreSQL y una base limpia: `docker compose down -v && docker compose up -d --wait db` |
+| `pnpm run lint` | ESLint con corrección automática |
+| `pnpm run format` | Prettier |
 
-To run the end-to-end tests from an empty database:
+## Pendientes y dificultades
 
-```bash
-docker compose down -v && docker compose up -d db
-npm run test:e2e
-```
-
-## Known limitations and unfinished work
-
-- **Club lookup by name.** REST `GET /club/:term` accepted a name; GraphQL `club(id)` takes only an id. Students still accept a name or nickname.
-- **Shopping list checks.** MealMap lets users check off items in the shopping list. That is not ported; the list is read-only.
-- **Two-factor authentication.** MealMap has 2FA. It is not ported.
-- **Catalog is read-only.** Recipes and ingredients come from the seed. There is no CRUD for them.
-- **Seed is destructive.** `runSeed` deletes students, programs and projects. It exists for demos and the workshop, not for production data.
-- **No migrations.** `DB_SYNC=true` creates and adjusts the tables. Migrations are the next step before real data.
-- **Student update has no role check.** Any authenticated user can update a student. The REST version had no guard at all.
-- **Meal plan history.** Generating a plan replaces the current week. Past weeks are not kept.
-- **Fridge matching is by ingredient only.** Quantities and units are not considered; a recipe counts as covered if the ingredient is in the fridge.
-- **Render free plan.** The web service sleeps when idle, and the free database has limits. It is fine for the workshop, not for real users.
-
-## Difficulties
-
-- **NestJS versions.** The latest `@nestjs/graphql` requires NestJS 12. This project uses NestJS 11, so it uses the 13.x line of `@nestjs/graphql`.
-- **Express 5.** Apollo needs `@as-integrations/express5` to run on Express 5.
-- **End-to-end runner.** Jest cannot load the ESM packages that `@nestjs/*` uses from CommonJS. The e2e suite runs with Node's built-in test runner (`node:test`); unit tests stay on Jest.
-- **Stale database volume.** A previous run can leave a database with a different schema. Recreate it with `docker compose down -v` before the e2e suite.
-- **Lint rules for test helpers.** The e2e helpers return untyped JSON, so the unsafe-`any` rules are turned off for `test/` only. Application code keeps them on.
-- **Migration from REST.** Some REST routes were public. GraphQL requires a token for every read, which is intentional, and the mapping document lists each change.
+- **Versiones de Nest.** Se usa `@nestjs/apollo` 13 con NestJS 11. La versión 14 pide NestJS 12 como peer, y subir Nest quedó fuera de este taller.
+- **pnpm 11 y scripts de build.** pnpm 11 ignora `pnpm.onlyBuiltDependencies`; la aprobación de `bcrypt`, `@parcel/watcher` y `@apollo/protobufjs` vive en `pnpm-workspace.yaml` (`allowBuilds`).
+- **Sincronización del esquema.** `DB_SYNC=true` es práctico para el taller; en un proyecto real se usarían migraciones.
+- **Despliegue.** La URL final queda pendiente hasta que el blueprint se ejecute en Render.

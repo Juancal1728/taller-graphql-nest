@@ -1,6 +1,8 @@
-# Render Blueprint: a PostgreSQL database and the GraphQL web service.
-# In Render: New > Blueprint > connect this repository. Then fill SUPERADMIN_EMAIL
-# and SUPERADMIN_PASSWORD when Render asks for them (they are not stored in this file).
+# Blueprint de Render: base PostgreSQL y el servicio web GraphQL.
+# En Render: New > Blueprint > conecta este repositorio. Luego llena SUPERADMIN_EMAIL
+# y SUPERADMIN_PASSWORD cuando Render lo pida (no se guardan en este archivo).
+# Si la base ya existía con los roles anteriores, bórrala y créala de nuevo:
+# los valores de roles cambiaron (superadmin y user).
 databases:
   - name: taller-db
     databaseName: taller
@@ -12,8 +14,8 @@ services:
     name: taller-graphql-nest
     runtime: node
     plan: free
-    buildCommand: npm ci && npm run build
-    startCommand: npm run start:prod
+    buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm run build
+    startCommand: pnpm run start:prod
     envVars:
       - key: NODE_VERSION
         value: "24"
@@ -30,4 +32,6 @@ services:
       - key: SUPERADMIN_EMAIL
         sync: false
       - key: SUPERADMIN_PASSWORD
+        sync: false
+      - key: CORS_ORIGIN
         sync: false

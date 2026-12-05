@@ -56,7 +56,7 @@
   ],
   "item": [
     {
-      "name": "Autenticación",
+      "name": "Auth",
       "description": "Sin token. Guardan el JWT en la variable `token`.",
       "item": [
         {
@@ -124,8 +124,8 @@
       ]
     },
     {
-      "name": "Usuarios",
-      "description": "me y users: cualquier usuario autenticado. createUser, updateUser y deleteUser: solo superadmin (rol super-user).",
+      "name": "Users",
+      "description": "me y users: cualquier usuario autenticado. createUser, updateUser y deleteUser: solo superadmin.",
       "item": [
         {
           "name": "Me",
@@ -188,7 +188,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"query\": \"mutation CreateUser($createUserInput: CreateUserInput!) { createUser(createUserInput: $createUserInput) { ...UserBasic } }\\nfragment UserBasic on User { id email fullName roles }\",\n  \"variables\": {\n    \"createUserInput\": {\n      \"email\": \"admin.demo@test.co\",\n      \"password\": \"secret123\",\n      \"fullName\": \"Admin Demo\",\n      \"roles\": [\n        \"admin\"\n      ]\n    }\n  }\n}"
+              "raw": "{\n  \"query\": \"mutation CreateUser($createUserInput: CreateUserInput!) { createUser(createUserInput: $createUserInput) { ...UserBasic } }\\nfragment UserBasic on User { id email fullName roles }\",\n  \"variables\": {\n    \"createUserInput\": {\n      \"email\": \"admin.demo@test.co\",\n      \"password\": \"secret123\",\n      \"fullName\": \"Admin Demo\",\n      \"roles\": [\n        \"superadmin\"\n      ]\n    }\n  }\n}"
             },
             "url": "{{baseUrl}}"
           }
@@ -553,10 +553,10 @@
     },
     {
       "name": "Estudiantes",
-      "description": "createStudent: rol teacher (Signup). removeStudent: rol admin. El correo de Create student es único: si ya existe, omite ese paso.",
+      "description": "createStudent: cualquier usuario autenticado. removeStudent: superadmin. El correo de Create student es único: si ya existe, omite ese paso.",
       "item": [
         {
-          "name": "Create student (teacher)",
+          "name": "Create student",
           "event": [
             {
               "listen": "test",
@@ -655,7 +655,7 @@
           }
         },
         {
-          "name": "Remove student (admin)",
+          "name": "Remove student (superadmin)",
           "event": [],
           "request": {
             "method": "POST",
@@ -680,10 +680,10 @@
     },
     {
       "name": "Programas",
-      "description": "programs, program y assignStudents: cualquier usuario autenticado lee; crear y asignar: rol admin.",
+      "description": "programs, program y assignStudents: cualquier usuario autenticado lee; crear y asignar: superadmin.",
       "item": [
         {
-          "name": "Create program (admin)",
+          "name": "Create program (superadmin)",
           "event": [
             {
               "listen": "test",
@@ -716,7 +716,7 @@
           }
         },
         {
-          "name": "Bulk create programs (admin, todo o nada)",
+          "name": "Bulk create programs (superadmin, todo o nada)",
           "event": [],
           "request": {
             "method": "POST",
@@ -782,7 +782,7 @@
           }
         },
         {
-          "name": "Assign students (admin)",
+          "name": "Assign students (superadmin)",
           "event": [],
           "request": {
             "method": "POST",
@@ -806,8 +806,8 @@
       ]
     },
     {
-      "name": "Proyectos",
-      "description": "Cualquier usuario autenticado crea y lista. Editar y borrar: dueño o administrador.",
+      "name": "Módulo 1 - Proyectos",
+      "description": "Cualquier usuario autenticado crea y lista. Editar, agregar miembros y borrar: dueño o superadmin.",
       "item": [
         {
           "name": "Create club",
@@ -909,7 +909,7 @@
           }
         },
         {
-          "name": "Add club members (dueño o admin, por correo)",
+          "name": "Add club members (dueño o superadmin, por correo)",
           "event": [],
           "request": {
             "method": "POST",
@@ -955,8 +955,8 @@
       ]
     },
     {
-      "name": "Comentarios",
-      "description": "Cualquier usuario autenticado comenta. Editar y borrar: autor o administrador.",
+      "name": "Módulo 2 - Comentarios",
+      "description": "Cualquier usuario autenticado comenta. Editar y borrar: autor o superadmin.",
       "item": [
         {
           "name": "Add comment",
@@ -1060,7 +1060,7 @@
       ]
     },
     {
-      "name": "Reacciones",
+      "name": "Módulo 2 - Reacciones",
       "description": "Cualquier usuario autenticado. Una reacción por usuario y comentario: reaccionar de nuevo cambia el tipo. Usa commentId del paso Add comment.",
       "item": [
         {
@@ -1153,6 +1153,136 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"query\": \"mutation { runSeed }\",\n  \"variables\": {}\n}"
+            },
+            "url": "{{baseUrl}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Errores",
+      "description": "Casos que deben fallar con un código estable. Ejecútalos después de Login: el token es el de un usuario regular.",
+      "item": [
+        {
+          "name": "Sin token (UNAUTHENTICATED)",
+          "event": [],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"query { me { id } }\",\n  \"variables\": {}\n}"
+            },
+            "url": "{{baseUrl}}"
+          }
+        },
+        {
+          "name": "Rol insuficiente (FORBIDDEN)",
+          "event": [],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"mutation CreateUser($createUserInput: CreateUserInput!) { createUser(createUserInput: $createUserInput) { id } }\",\n  \"variables\": {\n    \"createUserInput\": {\n      \"email\": \"intruso.demo@test.co\",\n      \"password\": \"secret123\",\n      \"fullName\": \"Intruso\"\n    }\n  }\n}"
+            },
+            "url": "{{baseUrl}}"
+          }
+        },
+        {
+          "name": "Recurso inexistente (NOT_FOUND)",
+          "event": [],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"mutation DeleteComment($id: ID!) { deleteComment(id: $id) }\",\n  \"variables\": {\n    \"id\": \"00000000-0000-4000-8000-000000000000\"\n  }\n}"
+            },
+            "url": "{{baseUrl}}"
+          }
+        },
+        {
+          "name": "Correo inválido (BAD_REQUEST)",
+          "event": [],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"mutation Signup($signupInput: Register!) { signup(signupInput: $signupInput) { token } }\",\n  \"variables\": {\n    \"signupInput\": {\n      \"email\": \"no-es-correo\",\n      \"password\": \"secret123\",\n      \"fullName\": \"X\"\n    }\n  }\n}"
+            },
+            "url": "{{baseUrl}}"
+          }
+        },
+        {
+          "name": "Paginación fuera de rango (BAD_REQUEST)",
+          "event": [],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"query Clubs($paginationInput: PaginationInput!) { clubs(paginationInput: $paginationInput) { id } }\",\n  \"variables\": {\n    \"paginationInput\": {\n      \"limit\": 101,\n      \"skip\": 0\n    }\n  }\n}"
+            },
+            "url": "{{baseUrl}}"
+          }
+        },
+        {
+          "name": "Campo inexistente (GRAPHQL_VALIDATION_FAILED)",
+          "event": [],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"query { noExisteEsteCampo }\",\n  \"variables\": {}\n}"
             },
             "url": "{{baseUrl}}"
           }

@@ -1,67 +1,78 @@
-# REST → GraphQL mapping
+# Mapeo REST → GraphQL
 
-The original REST API (`2026-2-parcial-final-api`) is migrated operation by operation. This document lists every REST route, the GraphQL operation that replaces it, the role guard before and after, and every deliberate difference. Operations with no REST counterpart are listed at the end.
+Cada ruta del API REST original (`2026-2-parcial-final-api`) tiene su operación GraphQL equivalente. La tabla sigue el formato que pide la guía: **Endpoint REST | Método | Rol requerido | Operación GraphQL | Tipo**. Al final van las operaciones nuevas que no tienen equivalente REST y las diferencias que hay que conocer.
 
-Role names are the values stored in `users.roles`: `super-user`, `admin`, `teacher`. Every new account is created with `teacher`.
+## Roles en el mapeo
 
-## REST routes
+Los roles cambiaron a los que pide la guía: `superadmin` y `user`.
 
-| REST route | GraphQL operation | Roles (REST → GraphQL) | Notes |
-| --- | --- | --- | --- |
-| `POST /user/signup` | `mutation signup` | public → public | Always creates a `teacher`. |
-| `POST /user/auth` | `mutation login` | public → public | Returns `{ user, token }`. |
-| `POST /user/private` | `query me` | any authenticated → any authenticated | Replaces the test route with a useful one: returns the current user. |
-| `POST /program` | `mutation createProgram` | admin → admin | |
-| `POST /program/bulk` | `mutation bulkCreatePrograms` | admin → admin | All or nothing, in one transaction. |
-| `GET /program` | `query programs(paginationInput)` | public → any authenticated | Paginated, ordered by name. |
-| `GET /program/:id` | `query program(id)` | public → any authenticated | Includes the enrolled students. |
-| `PATCH /program/:id/students` | `mutation assignStudents(id, assignStudentsInput)` | admin → admin | Keeps the students the program already has. |
-| `GET /seed` | `mutation runSeed` | public → superadmin | Changed from `GET` to a mutation because it deletes and inserts data. |
-| `POST /student` | `mutation createStudent` | teacher → teacher | |
-| `GET /student` | `query students(paginationInput)` | public → any authenticated | |
-| `GET /student/:term` | `query student(term)` | public → any authenticated | `term` is a UUID, a name, or a nickname. |
-| `PATCH /student/:id` | `mutation updateStudent(id, updateStudentInput)` | public → any authenticated | Now requires a token. |
-| `DELETE /student/:id` | `mutation removeStudent(id)` | admin → admin | |
-| `POST /club` | `mutation createClub` | admin, teacher → any authenticated | Every account is a `teacher` by default, so the difference only matters for accounts without a role. The creator becomes the owner. |
-| `GET /club` | `query clubs(paginationInput)` | public → any authenticated, **own projects only** (admins see all) | Deliberate change: a teacher no longer sees other teachers' projects. |
-| `GET /club/:term` | `query club(id)` | public → any authenticated, **owner or admin only**, **by id only** | Deliberate change: lookup by name is not ported. The query takes a UUID only. |
-| `POST /club/:id/members` | `mutation addClubMembers(id, addMembersInput)` | admin, teacher → admin, teacher, **plus owner or admin** | Ported late: it was missing from the first migration. Same rules: existing students only, no duplicates, `maxMembers` respected, all or nothing. |
-| `DELETE /club/:id` | `mutation deleteClub(id)` | admin → **owner or admin** | Deliberate change: the owner can delete their own project. |
-
-## Operations with no REST counterpart
-
-These come from the MealMap port (phase 3) or from the module 2 link between projects and comments.
-
-| GraphQL operation | Roles | Purpose |
+| Rol REST original | Rol GraphQL | Nota |
 | --- | --- | --- |
-| `query users` | any authenticated | List users. |
-| `mutation createUser` | superadmin | Create a user with any role. |
-| `mutation updateUser` | superadmin | Update a user. Only the fields sent change. |
-| `mutation deleteUser` | superadmin | Delete a user. A superadmin cannot delete their own account. |
-| `mutation addComment` | any authenticated | Comment on a project. |
-| `query commentsByClub(clubId)` | any authenticated | Comments of a project, newest first. |
-| `mutation updateComment` | author or admin | Edit a comment. |
-| `mutation deleteComment` | author or admin | Delete a comment. |
-| `mutation reactToComment(commentId, type)` | any authenticated | One reaction per user and comment; reacting again changes the type. |
-| `mutation removeReaction(commentId)` | any authenticated | Remove your reaction. |
-| `mutation updateMacroGoals` | any authenticated | Set your daily calorie and macro goals. Required before generating a plan. |
-| `query categories` | any authenticated | Recipe categories. |
-| `query ingredients(paginationInput)` | any authenticated | Read-only catalog. |
-| `query recipes(paginationInput)` | any authenticated | Read-only catalog. |
-| `query recipe(id)` | any authenticated | A recipe with its ingredients. |
-| `query fridgeItems` | any authenticated | The current user's fridge. |
-| `mutation addFridgeIngredient(ingredientId)` | any authenticated | Add an ingredient to your fridge. |
-| `mutation removeFridgeIngredient(ingredientId)` | any authenticated | Remove an ingredient from your fridge. |
-| `query fridgeSuggestions(maxMissing)` | any authenticated | Recipes you can cook with your fridge, allowing up to `maxMissing` missing ingredients (0 to 10). |
-| `mutation generateMealPlan` | any authenticated | Build this week's plan from your macro goals. Replaces the current week's plan. |
-| `query currentMealPlan` | any authenticated | This week's plan. |
-| `query shoppingList` | any authenticated | Shopping list for this week's plan. |
+| `super-user` | `superadmin` | Administra usuarios, el seed y cualquier proyecto o comentario. |
+| `admin` | `superadmin` | El superadmin cumple este papel: crea programas y elimina estudiantes. No hay un tercer rol. |
+| `teacher` | `user` | Cuenta nueva por defecto. Crea estudiantes y gestiona sus propios proyectos. |
 
-## Differences to know about
+## Tabla de mapeo
 
-- **Public reads.** In REST, anyone could list and read programs, students, and projects, and run the seed (`GET /seed`). In GraphQL every read needs a JWT, and the seed needs the superadmin role.
-- **Visibility of projects.** REST listed every project to every user. GraphQL lists your own projects unless you are an admin, and `club(id)` returns `Forbidden` for other people's projects. This is a deliberate rule, not a bug.
-- **Lookup by name.** REST `GET /club/:term` accepted a name. The GraphQL `club` query takes an id. Students still support `term` (id, name, or nickname).
-- **Delete authority.** REST `DELETE /club/:id` was admin only. The owner can now delete their own project.
-- **Errors.** REST returned an HTTP status. GraphQL returns HTTP 200 with an `errors` array; each error has a `message` and `extensions.code` (see the README, "Errors").
-- **Verb for the seed.** `GET /seed` is a mutation now (`runSeed`), since it deletes data.
+"Autenticado" significa cualquier usuario con JWT válido. "Dueño" es quien creó el proyecto.
+
+| Endpoint REST | Método | Rol requerido | Operación GraphQL | Tipo |
+| --- | --- | --- | --- | --- |
+| `/user/signup` | POST | Público | `signup(signupInput)` | Mutación |
+| `/user/auth` | POST | Público | `login(loginInput)` | Mutación |
+| `/user/private` | POST | Autenticado | `me` | Consulta |
+| `/program` | POST | superadmin (antes `admin`) | `createProgram(createProgramInput)` | Mutación |
+| `/program/bulk` | POST | superadmin (antes `admin`) | `bulkCreatePrograms(bulkCreateProgramInput)` | Mutación |
+| `/program` | GET | Autenticado (antes público) | `programs(paginationInput)` | Consulta |
+| `/program/:id` | GET | Autenticado (antes público) | `program(id)` | Consulta |
+| `/program/:id/students` | PATCH | superadmin (antes `admin`) | `assignStudents(id, assignStudentsInput)` | Mutación |
+| `/seed` | GET | superadmin (antes público) | `runSeed` | Mutación |
+| `/student` | POST | Autenticado (antes `teacher`) | `createStudent(createStudentInput)` | Mutación |
+| `/student` | GET | Autenticado (antes público) | `students(paginationInput)` | Consulta |
+| `/student/:term` | GET | Autenticado (antes público) | `student(term)` | Consulta |
+| `/student/:id` | PATCH | Autenticado (antes público) | `updateStudent(id, updateStudentInput)` | Mutación |
+| `/student/:id` | DELETE | superadmin (antes `admin`) | `removeStudent(id)` | Mutación |
+| `/club` | POST | Autenticado | `createClub(createClubInput)` | Mutación |
+| `/club` | GET | Autenticado; el superadmin ve todos | `clubs(paginationInput)` | Consulta |
+| `/club/:term` | GET | Dueño o superadmin | `club(id)` | Consulta |
+| `/club/:id/members` | POST | Dueño o superadmin | `addClubMembers(id, addMembersInput)` | Mutación |
+| `/club/:id` | DELETE | Dueño o superadmin | `deleteClub(id)` | Mutación |
+
+## Operaciones sin equivalente REST
+
+Vienen del port de MealMap (fase 3) y de la relación entre proyectos y comentarios (módulo 2).
+
+| Operación GraphQL | Rol requerido | Tipo |
+| --- | --- | --- |
+| `users(paginationInput)` | Autenticado | Consulta |
+| `createUser(createUserInput)` | superadmin | Mutación |
+| `updateUser(id, updateUserInput)` | superadmin | Mutación |
+| `deleteUser(id)` | superadmin; no puede borrarse a sí mismo | Mutación |
+| `addComment(createCommentInput)` | Autenticado | Mutación |
+| `commentsByClub(clubId, paginationInput)` | Autenticado | Consulta |
+| `updateComment(id, updateCommentInput)` | Autor o superadmin | Mutación |
+| `deleteComment(id)` | Autor o superadmin | Mutación |
+| `reactToComment(commentId, type)` | Autenticado | Mutación |
+| `removeReaction(commentId)` | Autenticado | Mutación |
+| `updateMacroGoals(...)` | Autenticado | Mutación |
+| `categories` | Autenticado | Consulta |
+| `ingredients(paginationInput)` | Autenticado | Consulta |
+| `recipes(paginationInput)` | Autenticado | Consulta |
+| `recipe(id)` | Autenticado | Consulta |
+| `fridgeItems` | Autenticado | Consulta |
+| `addFridgeIngredient(ingredientId)` | Autenticado | Mutación |
+| `removeFridgeIngredient(ingredientId)` | Autenticado | Mutación |
+| `fridgeSuggestions(maxMissing)` | Autenticado | Consulta |
+| `generateMealPlan` | Autenticado | Mutación |
+| `currentMealPlan` | Autenticado | Consulta |
+| `shoppingList` | Autenticado | Consulta |
+
+## Diferencias que hay que conocer
+
+- **Lecturas públicas.** En REST cualquiera leía programas, estudiantes y proyectos, y cualquiera ejecutaba el seed. En GraphQL cada lectura exige JWT y el seed exige `superadmin`.
+- **Visibilidad de proyectos.** REST mostraba todos los proyectos a todos. GraphQL muestra solo los propios, salvo al superadmin, y `club(id)` responde `FORBIDDEN` para proyectos ajenos. Es una regla deliberada.
+- **Búsqueda de proyectos por nombre.** `GET /club/:term` aceptaba un nombre. La consulta `club` recibe solo un UUID. Los estudiantes sí aceptan `term` (id, nombre o apodo).
+- **Quién borra un proyecto.** REST lo permitía solo a `admin`. Ahora también lo puede borrar su dueño.
+- **Agregar estudiantes a un proyecto.** Se portó tarde, en una segunda pasada: estaba faltando en la migración inicial. Mismas reglas: solo estudiantes existentes, sin repetir, respeta `maxMembers`, todo o nada.
+- **Errores.** REST devolvía un estado HTTP. GraphQL responde HTTP 200 con un arreglo `errors`; cada error trae `message` y `extensions.code`. La tabla completa está en el README, sección «Errores».
+- **Seed.** `GET /seed` pasó a ser una mutación (`runSeed`), porque borra datos.
