@@ -1,0 +1,1163 @@
+{
+  "info": {
+    "name": "taller-graphql-nest",
+    "description": "Operaciones de la API GraphQL. Ejecuta Signup (o Login) primero: guarda el token y los ids en variables de la colección. El correo de Signup es único; si ya existe, usa Login. Cada request incluye solo los fragments que usa (ver docs/operations/fragments.graphql).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:9000/graphql"
+    },
+    {
+      "key": "email",
+      "value": "demo@test.co"
+    },
+    {
+      "key": "password",
+      "value": "secret123"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "userId",
+      "value": ""
+    },
+    {
+      "key": "clubId",
+      "value": ""
+    },
+    {
+      "key": "commentId",
+      "value": ""
+    },
+    {
+      "key": "studentId",
+      "value": ""
+    },
+    {
+      "key": "programId",
+      "value": ""
+    },
+    {
+      "key": "ingredientId",
+      "value": ""
+    },
+    {
+      "key": "recipeId",
+      "value": ""
+    },
+    {
+      "key": "memberEmail",
+      "value": "ana.demo@test.co"
+    }
+  ],
+  "item": [
+    {
+      "name": "Autenticación",
+      "description": "Sin token. Guardan el JWT en la variable `token`.",
+      "item": [
+        {
+          "name": "Signup",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('signup devuelve token', () => pm.expect(body.data.signup.token).to.be.a('string'));",
+                  "pm.collectionVariables.set('token', body.data.signup.token);",
+                  "pm.collectionVariables.set('userId', body.data.signup.user.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"mutation Signup($signupInput: Register!) { signup(signupInput: $signupInput) { token user { ...UserBasic } } }\\nfragment UserBasic on User { id email fullName roles }\",\n  \"variables\": {\n    \"signupInput\": {\n      \"email\": \"{{email}}\",\n      \"password\": \"{{password}}\",\n      \"fullName\": \"Demo Usuario\"\n    }\n  }\n}"
+            },
+            "url": "{{baseUrl}}"
+          }
+        },
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('login devuelve token', () => pm.expect(body.data.login.token).to.be.a('string'));",
+                  "pm.collectionVariables.set('token', body.data.login.token);",
+                  "pm.collectionVariables.set('userId', body.data.login.user.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"mutation Login($loginInput: Login!) { login(loginInput: $loginInput) { token user { ...UserBasic } } }\\nfragment UserBasic on User { id email fullName roles }\",\n  \"variables\": {\n    \"loginInput\": {\n      \"email\": \"{{email}}\",\n      \"password\": \"{{password}}\"\n    }\n  }\n}"
+            },
+            "url": "{{baseUrl}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Usuarios",
+      "description": "me y users: cualquier usuario autenticado. createUser, updateUser y deleteUser: solo superadmin (rol super-user).",
+      "item": [
+        {
+          "name": "Me",
+          "event": [],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"query { me { ...UserBasic isActive } }\\nfragment UserBasic on User { id email fullName roles }\",\n  \"variables\": {}\n}"
+            },
+            "url": "{{baseUrl}}"
+          }
+        },
+        {
+          "name": "Users",
+          "event": [],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"query { users { ...UserBasic isActive } }\\nfragment UserBasic on User { id email fullName roles }\",\n  \"variables\": {}\n}"
+            },
+            "url": "{{baseUrl}}"
+          }
+        },
+        {
+          "name": "Create user (superadmin)",
+          "event": [],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"mutation CreateUser($createUserInput: CreateUserInput!) { createUser(createUserInput: $createUserInput) { ...UserBasic } }\\nfragment UserBasic on User { id email fullName roles }\",\n  \"variables\": {\n    \"createUserInput\": {\n      \"email\": \"admin.demo@test.co\",\n      \"password\": \"secret123\",\n      \"fullName\": \"Admin Demo\",\n      \"roles\": [\n        \"admin\"\n      ]\n    }\n  }\n}"
+            },
+            "url": "{{baseUrl}}"
+          }
+        },
+        {
+          "name": "Update user (superadmin)",
+          "event": [],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"mutation UpdateUser($id: ID!, $updateUserInput: UpdateUserInput!) { updateUser(id: $id, updateUserInput: $updateUserInput) { ...UserBasic } }\\nfragment UserBasic on User { id email fullName roles }\",\n  \"variables\": {\n    \"id\": \"{{userId}}\",\n    \"updateUserInput\": {\n      \"fullName\": \"Demo Editado\"\n    }\n  }\n}"
+            },
+            "url": "{{baseUrl}}"
+          }
+        },
+        {
+          "name": "Delete user (superadmin)",
+          "event": [],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"mutation DeleteUser($id: ID!) { deleteUser(id: $id) }\",\n  \"variables\": {\n    \"id\": \"{{userId}}\"\n  }\n}"
+            },
+            "url": "{{baseUrl}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Macros",
+      "description": "updateMacroGoals: cualquier usuario autenticado, sobre sus propias metas. Son obligatorias para generar el plan semanal.",
+      "item": [
+        {
+          "name": "Update macro goals",
+          "event": [],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"mutation UpdateMacroGoals($macroGoalsInput: MacroGoalsInput!) { updateMacroGoals(macroGoalsInput: $macroGoalsInput) { ...UserBasic dailyCalories dailyProtein dailyCarbs dailyFat } }\\nfragment UserBasic on User { id email fullName roles }\",\n  \"variables\": {\n    \"macroGoalsInput\": {\n      \"dailyCalories\": 2000,\n      \"dailyProtein\": 120,\n      \"dailyCarbs\": 220,\n      \"dailyFat\": 70\n    }\n  }\n}"
+            },
+            "url": "{{baseUrl}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Catálogo",
+      "description": "Solo lectura para cualquier usuario autenticado. El catálogo se siembra con runSeed; no hay CRUD de recetas ni ingredientes.",
+      "item": [
+        {
+          "name": "Categories",
+          "event": [],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"query { categories { id name } }\",\n  \"variables\": {}\n}"
+            },
+            "url": "{{baseUrl}}"
+          }
+        },
+        {
+          "name": "Ingredients (paginado)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "const first = body.data && body.data.ingredients[0];",
+                  "if (first) pm.collectionVariables.set('ingredientId', first.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"query Ingredients($paginationInput: PaginationInput!) { ingredients(paginationInput: $paginationInput) { ...IngredientFields } }\\nfragment IngredientFields on Ingredient { id name type gramsPerUnit caloriesPer100g proteinPer100g carbsPer100g fatPer100g }\",\n  \"variables\": {\n    \"paginationInput\": {\n      \"limit\": 10,\n      \"skip\": 0\n    }\n  }\n}"
+            },
+            "url": "{{baseUrl}}"
+          }
+        },
+        {
+          "name": "Recipes (paginado)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "const first = body.data && body.data.recipes[0];",
+                  "if (first) pm.collectionVariables.set('recipeId', first.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"query Recipes($paginationInput: PaginationInput!) { recipes(paginationInput: $paginationInput) { ...RecipeCard } }\\nfragment RecipeCard on Recipe { id name prepTimeMinutes servingSize calories protein carbs fat category { id name } }\",\n  \"variables\": {\n    \"paginationInput\": {\n      \"limit\": 10,\n      \"skip\": 0\n    }\n  }\n}"
+            },
+            "url": "{{baseUrl}}"
+          }
+        },
+        {
+          "name": "Recipe por id (con ingredientes)",
+          "event": [],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"query Recipe($id: ID!) { recipe(id: $id) { ...RecipeCard description ingredients { quantity unit ingredient { ...IngredientFields } } } }\\nfragment RecipeCard on Recipe { id name prepTimeMinutes servingSize calories protein carbs fat category { id name } }\\nfragment IngredientFields on Ingredient { id name type gramsPerUnit caloriesPer100g proteinPer100g carbsPer100g fatPer100g }\",\n  \"variables\": {\n    \"id\": \"{{recipeId}}\"\n  }\n}"
+            },
+            "url": "{{baseUrl}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Nevera",
+      "description": "Cada usuario ve y cambia solo su nevera. fridgeSuggestions: recetas que puede preparar; maxMissing (0 a 10) permite faltantes.",
+      "item": [
+        {
+          "name": "Add fridge ingredient",
+          "event": [],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"mutation AddFridgeIngredient($ingredientId: ID!) { addFridgeIngredient(ingredientId: $ingredientId) { id ingredient { ...IngredientFields } } }\\nfragment IngredientFields on Ingredient { id name type gramsPerUnit caloriesPer100g proteinPer100g carbsPer100g fatPer100g }\",\n  \"variables\": {\n    \"ingredientId\": \"{{ingredientId}}\"\n  }\n}"
+            },
+            "url": "{{baseUrl}}"
+          }
+        },
+        {
+          "name": "Fridge items",
+          "event": [],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"query { fridgeItems { id ingredient { ...IngredientFields } } }\\nfragment IngredientFields on Ingredient { id name type gramsPerUnit caloriesPer100g proteinPer100g carbsPer100g fatPer100g }\",\n  \"variables\": {}\n}"
+            },
+            "url": "{{baseUrl}}"
+          }
+        },
+        {
+          "name": "Fridge suggestions (maxMissing 10)",
+          "event": [],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"query FridgeSuggestions($maxMissing: Int) { fridgeSuggestions(maxMissing: $maxMissing) { canPrepare matchedIngredients totalIngredients recipe { ...RecipeCard } missingIngredients { ...IngredientFields } } }\\nfragment RecipeCard on Recipe { id name prepTimeMinutes servingSize calories protein carbs fat category { id name } }\\nfragment IngredientFields on Ingredient { id name type gramsPerUnit caloriesPer100g proteinPer100g carbsPer100g fatPer100g }\",\n  \"variables\": {\n    \"maxMissing\": 10\n  }\n}"
+            },
+            "url": "{{baseUrl}}"
+          }
+        },
+        {
+          "name": "Remove fridge ingredient",
+          "event": [],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"mutation RemoveFridgeIngredient($ingredientId: ID!) { removeFridgeIngredient(ingredientId: $ingredientId) }\",\n  \"variables\": {\n    \"ingredientId\": \"{{ingredientId}}\"\n  }\n}"
+            },
+            "url": "{{baseUrl}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Plan semanal",
+      "description": "Requiere metas de macros (Update macro goals). generateMealPlan reemplaza el plan de la semana actual; la lista de compras sale del plan.",
+      "item": [
+        {
+          "name": "Generate meal plan",
+          "event": [],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"mutation { generateMealPlan { ...MealPlanFields } }\\nfragment MealPlanFields on MealPlan { id weekStartDate entries { dayOfWeek mealType recipe { ...RecipeCard } } }\\nfragment RecipeCard on Recipe { id name prepTimeMinutes servingSize calories protein carbs fat category { id name } }\",\n  \"variables\": {}\n}"
+            },
+            "url": "{{baseUrl}}"
+          }
+        },
+        {
+          "name": "Current meal plan",
+          "event": [],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"query { currentMealPlan { ...MealPlanFields } }\\nfragment MealPlanFields on MealPlan { id weekStartDate entries { dayOfWeek mealType recipe { ...RecipeCard } } }\\nfragment RecipeCard on Recipe { id name prepTimeMinutes servingSize calories protein carbs fat category { id name } }\",\n  \"variables\": {}\n}"
+            },
+            "url": "{{baseUrl}}"
+          }
+        },
+        {
+          "name": "Shopping list",
+          "event": [],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"query { shoppingList { ...ShoppingFields } }\\nfragment ShoppingFields on ShoppingItem { ingredientId name type quantity unit label }\",\n  \"variables\": {}\n}"
+            },
+            "url": "{{baseUrl}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Estudiantes",
+      "description": "createStudent: rol teacher (Signup). removeStudent: rol admin. El correo de Create student es único: si ya existe, omite ese paso.",
+      "item": [
+        {
+          "name": "Create student (teacher)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "if (body.data && body.data.createStudent) pm.collectionVariables.set('studentId', body.data.createStudent.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"mutation CreateStudent($createStudentInput: CreateStudentInput!) { createStudent(createStudentInput: $createStudentInput) { id name nickname grades { subject grade } } }\",\n  \"variables\": {\n    \"createStudentInput\": {\n      \"name\": \"Ana Demo\",\n      \"age\": 20,\n      \"email\": \"ana.demo@test.co\",\n      \"isActive\": true,\n      \"gender\": \"Female\",\n      \"favoriteSubjects\": [\n        \"Physics\"\n      ],\n      \"grades\": [\n        {\n          \"subject\": \"Physics\",\n          \"grade\": 4\n        }\n      ]\n    }\n  }\n}"
+            },
+            "url": "{{baseUrl}}"
+          }
+        },
+        {
+          "name": "Students (paginado)",
+          "event": [],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"query Students($paginationInput: PaginationInput!) { students(paginationInput: $paginationInput) { id name nickname gender } }\",\n  \"variables\": {\n    \"paginationInput\": {\n      \"limit\": 10,\n      \"skip\": 0\n    }\n  }\n}"
+            },
+            "url": "{{baseUrl}}"
+          }
+        },
+        {
+          "name": "Student por id, nombre o apodo",
+          "event": [],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"query Student($term: String!) { student(term: $term) { id name age grades { subject grade } } }\",\n  \"variables\": {\n    \"term\": \"{{studentId}}\"\n  }\n}"
+            },
+            "url": "{{baseUrl}}"
+          }
+        },
+        {
+          "name": "Update student",
+          "event": [],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"mutation UpdateStudent($id: ID!, $updateStudentInput: UpdateStudentInput!) { updateStudent(id: $id, updateStudentInput: $updateStudentInput) { id age nickname grades { subject grade } } }\",\n  \"variables\": {\n    \"id\": \"{{studentId}}\",\n    \"updateStudentInput\": {\n      \"age\": 21,\n      \"grades\": [\n        {\n          \"subject\": \"Physics\",\n          \"grade\": 5\n        }\n      ]\n    }\n  }\n}"
+            },
+            "url": "{{baseUrl}}"
+          }
+        },
+        {
+          "name": "Remove student (admin)",
+          "event": [],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"mutation RemoveStudent($id: ID!) { removeStudent(id: $id) }\",\n  \"variables\": {\n    \"id\": \"{{studentId}}\"\n  }\n}"
+            },
+            "url": "{{baseUrl}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Programas",
+      "description": "programs, program y assignStudents: cualquier usuario autenticado lee; crear y asignar: rol admin.",
+      "item": [
+        {
+          "name": "Create program (admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "if (body.data && body.data.createProgram) pm.collectionVariables.set('programId', body.data.createProgram.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"mutation CreateProgram($createProgramInput: CreateProgramInput!) { createProgram(createProgramInput: $createProgramInput) { id name code credits } }\",\n  \"variables\": {\n    \"createProgramInput\": {\n      \"name\": \"Programa Demo\",\n      \"code\": \"DEMO\",\n      \"credits\": 150\n    }\n  }\n}"
+            },
+            "url": "{{baseUrl}}"
+          }
+        },
+        {
+          "name": "Bulk create programs (admin, todo o nada)",
+          "event": [],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"mutation BulkCreatePrograms($bulkCreateProgramInput: BulkCreateProgramInput!) { bulkCreatePrograms(bulkCreateProgramInput: $bulkCreateProgramInput) { id code } }\",\n  \"variables\": {\n    \"bulkCreateProgramInput\": {\n      \"programs\": [\n        {\n          \"name\": \"Programa Bulk A\",\n          \"code\": \"BULKA\",\n          \"credits\": 120\n        },\n        {\n          \"name\": \"Programa Bulk B\",\n          \"code\": \"BULKB\",\n          \"credits\": 121\n        }\n      ]\n    }\n  }\n}"
+            },
+            "url": "{{baseUrl}}"
+          }
+        },
+        {
+          "name": "Programs (paginado)",
+          "event": [],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"query Programs($paginationInput: PaginationInput!) { programs(paginationInput: $paginationInput) { id name code credits } }\",\n  \"variables\": {\n    \"paginationInput\": {\n      \"limit\": 10,\n      \"skip\": 0\n    }\n  }\n}"
+            },
+            "url": "{{baseUrl}}"
+          }
+        },
+        {
+          "name": "Program por id (con estudiantes)",
+          "event": [],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"query Program($id: ID!) { program(id: $id) { id name students { id name } } }\",\n  \"variables\": {\n    \"id\": \"{{programId}}\"\n  }\n}"
+            },
+            "url": "{{baseUrl}}"
+          }
+        },
+        {
+          "name": "Assign students (admin)",
+          "event": [],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"mutation AssignStudents($id: ID!, $assignStudentsInput: AssignStudentsInput!) { assignStudents(id: $id, assignStudentsInput: $assignStudentsInput) { id students { id name } } }\",\n  \"variables\": {\n    \"id\": \"{{programId}}\",\n    \"assignStudentsInput\": {\n      \"studentIds\": [\n        \"{{studentId}}\"\n      ]\n    }\n  }\n}"
+            },
+            "url": "{{baseUrl}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Proyectos",
+      "description": "Cualquier usuario autenticado crea y lista. Editar y borrar: dueño o administrador.",
+      "item": [
+        {
+          "name": "Create club",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "if (body.data && body.data.createClub) pm.collectionVariables.set('clubId', body.data.createClub.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"mutation CreateClub($createClubInput: CreateClubInput!) { createClub(createClubInput: $createClubInput) { id name maxMembers createdBy { ...UserBasic } } }\\nfragment UserBasic on User { id email fullName roles }\",\n  \"variables\": {\n    \"createClubInput\": {\n      \"name\": \"Proyecto Demo\",\n      \"description\": \"Proyecto de prueba\",\n      \"maxMembers\": 5\n    }\n  }\n}"
+            },
+            "url": "{{baseUrl}}"
+          }
+        },
+        {
+          "name": "Clubs (paginado)",
+          "event": [],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"query Clubs($paginationInput: PaginationInput!) { clubs(paginationInput: $paginationInput) { id name maxMembers } }\",\n  \"variables\": {\n    \"paginationInput\": {\n      \"limit\": 10,\n      \"skip\": 0\n    }\n  }\n}"
+            },
+            "url": "{{baseUrl}}"
+          }
+        },
+        {
+          "name": "Club por id",
+          "event": [],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"query Club($id: ID!) { club(id: $id) { id name description maxMembers members { id name email } } }\",\n  \"variables\": {\n    \"id\": \"{{clubId}}\"\n  }\n}"
+            },
+            "url": "{{baseUrl}}"
+          }
+        },
+        {
+          "name": "Update club",
+          "event": [],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"mutation UpdateClub($id: ID!, $updateClubInput: UpdateClubInput!) { updateClub(id: $id, updateClubInput: $updateClubInput) { id name maxMembers } }\",\n  \"variables\": {\n    \"id\": \"{{clubId}}\",\n    \"updateClubInput\": {\n      \"maxMembers\": 8\n    }\n  }\n}"
+            },
+            "url": "{{baseUrl}}"
+          }
+        },
+        {
+          "name": "Add club members (dueño o admin, por correo)",
+          "event": [],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"mutation AddClubMembers($id: ID!, $addMembersInput: AddMembersInput!) { addClubMembers(id: $id, addMembersInput: $addMembersInput) { id members { id name email } } }\",\n  \"variables\": {\n    \"id\": \"{{clubId}}\",\n    \"addMembersInput\": {\n      \"emails\": [\n        \"{{memberEmail}}\"\n      ]\n    }\n  }\n}"
+            },
+            "url": "{{baseUrl}}"
+          }
+        },
+        {
+          "name": "Delete club",
+          "event": [],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"mutation DeleteClub($id: ID!) { deleteClub(id: $id) }\",\n  \"variables\": {\n    \"id\": \"{{clubId}}\"\n  }\n}"
+            },
+            "url": "{{baseUrl}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Comentarios",
+      "description": "Cualquier usuario autenticado comenta. Editar y borrar: autor o administrador.",
+      "item": [
+        {
+          "name": "Add comment",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "if (body.data && body.data.addComment) pm.collectionVariables.set('commentId', body.data.addComment.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"mutation AddComment($createCommentInput: CreateCommentInput!) { addComment(createCommentInput: $createCommentInput) { ...CommentFields } }\\nfragment CommentFields on Comment { id content createdAt author { ...UserBasic } }\\nfragment UserBasic on User { id email fullName roles }\",\n  \"variables\": {\n    \"createCommentInput\": {\n      \"clubId\": \"{{clubId}}\",\n      \"content\": \"Primer comentario de prueba\"\n    }\n  }\n}"
+            },
+            "url": "{{baseUrl}}"
+          }
+        },
+        {
+          "name": "Comments por proyecto",
+          "event": [],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"query CommentsByClub($clubId: ID!) { commentsByClub(clubId: $clubId) { ...CommentFields } }\\nfragment CommentFields on Comment { id content createdAt author { ...UserBasic } }\\nfragment UserBasic on User { id email fullName roles }\",\n  \"variables\": {\n    \"clubId\": \"{{clubId}}\"\n  }\n}"
+            },
+            "url": "{{baseUrl}}"
+          }
+        },
+        {
+          "name": "Update comment",
+          "event": [],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"mutation UpdateComment($id: ID!, $updateCommentInput: UpdateCommentInput!) { updateComment(id: $id, updateCommentInput: $updateCommentInput) { ...CommentFields } }\\nfragment CommentFields on Comment { id content createdAt author { ...UserBasic } }\\nfragment UserBasic on User { id email fullName roles }\",\n  \"variables\": {\n    \"id\": \"{{commentId}}\",\n    \"updateCommentInput\": {\n      \"content\": \"Comentario editado\"\n    }\n  }\n}"
+            },
+            "url": "{{baseUrl}}"
+          }
+        },
+        {
+          "name": "Delete comment",
+          "event": [],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"mutation DeleteComment($id: ID!) { deleteComment(id: $id) }\",\n  \"variables\": {\n    \"id\": \"{{commentId}}\"\n  }\n}"
+            },
+            "url": "{{baseUrl}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reacciones",
+      "description": "Cualquier usuario autenticado. Una reacción por usuario y comentario: reaccionar de nuevo cambia el tipo. Usa commentId del paso Add comment.",
+      "item": [
+        {
+          "name": "React to comment (LIKE)",
+          "event": [],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"mutation ReactToComment($commentId: ID!, $type: ReactionType!) { reactToComment(commentId: $commentId, type: $type) { id type user { ...UserBasic } } }\\nfragment UserBasic on User { id email fullName roles }\",\n  \"variables\": {\n    \"commentId\": \"{{commentId}}\",\n    \"type\": \"LIKE\"\n  }\n}"
+            },
+            "url": "{{baseUrl}}"
+          }
+        },
+        {
+          "name": "Comments con reacciones",
+          "event": [],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"query CommentsByClub($clubId: ID!) { commentsByClub(clubId: $clubId) { ...CommentFields reactions { id type user { ...UserBasic } } } }\\nfragment CommentFields on Comment { id content createdAt author { ...UserBasic } }\\nfragment UserBasic on User { id email fullName roles }\",\n  \"variables\": {\n    \"clubId\": \"{{clubId}}\"\n  }\n}"
+            },
+            "url": "{{baseUrl}}"
+          }
+        },
+        {
+          "name": "Remove reaction",
+          "event": [],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"mutation RemoveReaction($commentId: ID!) { removeReaction(commentId: $commentId) }\",\n  \"variables\": {\n    \"commentId\": \"{{commentId}}\"\n  }\n}"
+            },
+            "url": "{{baseUrl}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Seed",
+      "description": "Solo superadmin. Borra estudiantes, programas y proyectos y vuelve a cargar los datos de ejemplo.",
+      "item": [
+        {
+          "name": "Run seed (superadmin)",
+          "event": [],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"mutation { runSeed }\",\n  \"variables\": {}\n}"
+            },
+            "url": "{{baseUrl}}"
+          }
+        }
+      ]
+    }
+  ]
+}
