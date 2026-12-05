@@ -716,13 +716,25 @@ describe('GraphQL API (e2e)', () => {
         token,
       );
       assert.equal(body.errors?.[0].extensions?.code, 'BAD_REQUEST');
-      assert.match(body.errors?.[0].message ?? '', /limit must not be greater than 100/);
+      assert.match(
+        body.errors?.[0].message ?? '',
+        /limit must not be greater than 100/,
+      );
     });
 
     it('un error no previsto no revela detalles internos', async () => {
       const { token } = await signup('interno');
       const body = await gql('{ noExisteEsteCampo }', {}, token);
-      assert.equal(body.errors?.[0].extensions?.code, 'GRAPHQL_VALIDATION_FAILED');
+      assert.equal(
+        body.errors?.[0].extensions?.code,
+        'GRAPHQL_VALIDATION_FAILED',
+      );
+    });
+
+    it('la introspección está activa para que el Sandbox muestre el esquema', async () => {
+      const body = await gql('{ __schema { queryType { name } } }');
+      assert.equal(body.errors, undefined);
+      assert.equal(body.data.__schema.queryType.name, 'Query');
     });
   });
 

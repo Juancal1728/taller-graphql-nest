@@ -73,6 +73,8 @@ function httpMessage(error: HttpException): string | undefined {
       context: ({ req }: { req: unknown }) => ({ req }),
       // Apagamos la página de Nest para usar el Sandbox de Apollo, accesible también en producción.
       playground: false,
+      // Apollo Server 5 apaga la introspección en producción; el Sandbox la necesita para mostrar el esquema.
+      introspection: true,
       plugins: [ApolloServerPluginLandingPageLocalDefault({ embed: true })],
       // Las trazas internas solo se muestran fuera de producción.
       includeStacktraceInErrorResponses: process.env.NODE_ENV !== 'production',
