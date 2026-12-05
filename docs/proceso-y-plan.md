@@ -136,10 +136,9 @@ Pendiente:
 1. En Render: **New → Blueprint**, seleccionar `Juancal1728/taller-graphql-nest` y autorizar GitHub si lo pide.
 2. Completar `SUPERADMIN_EMAIL` y `SUPERADMIN_PASSWORD` cuando Render los pida. No se guardan en el repositorio.
 3. Esperar el primer despliegue (`corepack enable && pnpm install --frozen-lockfile && pnpm run build`, luego `pnpm run start:prod`).
-4. Abrir `https://<servicio>.onrender.com/graphql`, ejecutar `login` con el superadmin y luego `runSeed`.
+4. Abrir `https://taller-graphql-nest.onrender.com/graphql`, ejecutar `login` con el superadmin y luego `runSeed`.
 5. Cambiar `baseUrl` de la colección de Postman a la URL del despliegue y ejecutar las carpetas en orden.
 
 ## 9. Pendientes
 
-- Crear el despliegue y registrar la URL en el README.
-- Probar el Sandbox y la colección de Postman contra la URL desplegada.
+- Probar el Sandbox y la colección de Postman contra https://taller-graphql-nest.onrender.com/graphql.

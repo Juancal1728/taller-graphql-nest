@@ -2,7 +2,8 @@
 
 Migración de la API REST `2026-2-parcial-final-api` a GraphQL (code-first) con NestJS 11, TypeORM y PostgreSQL. Incluye la lógica de negocio de MealMap (macros, plan semanal, nevera y lista de compras) y la relación entre proyectos, estudiantes y comentarios con reacciones.
 
-- Endpoint GraphQL: `http://localhost:9000/graphql` (local). En Render: `https://<tu-servicio>.onrender.com/graphql`.
+- Endpoint GraphQL en producción: https://taller-graphql-nest.onrender.com/graphql
+- Endpoint GraphQL en local: `http://localhost:9000/graphql`.
 - Sandbox de Apollo: el mismo endpoint, abierto en el navegador.
 - Mapeo completo REST → GraphQL: [docs/mapeo-rest-graphql.md](docs/mapeo-rest-graphql.md).
 - Plan, decisiones y cumplimiento de la guía: [docs/proceso-y-plan.md](docs/proceso-y-plan.md).
@@ -129,7 +130,7 @@ Colección: [postman/taller-graphql-nest.postman_collection.json](postman/taller
 2. Cuando Render pida `SUPERADMIN_EMAIL` y `SUPERADMIN_PASSWORD`, escríbelos ahí. No van en el repositorio.
 3. El build ejecuta `corepack enable && pnpm install --frozen-lockfile && pnpm run build`, y el servicio arranca con `pnpm run start:prod`.
 4. Si la base ya existía con los roles anteriores (`super-user`, `teacher`, `admin`), bórrala y créala de nuevo: los valores de roles cambiaron.
-5. URL del servicio: `https://<tu-servicio>.onrender.com/graphql` (se completa cuando el despliegue termine).
+5. Servicio desplegado en https://taller-graphql-nest.onrender.com (GraphQL en `/graphql`).
 
 ## Scripts
 
@@ -148,4 +149,4 @@ Colección: [postman/taller-graphql-nest.postman_collection.json](postman/taller
 - **Versiones de Nest.** Se usa `@nestjs/apollo` 13 con NestJS 11. La versión 14 pide NestJS 12 como peer, y subir Nest quedó fuera de este taller.
 - **pnpm 11 y scripts de build.** pnpm 11 ignora `pnpm.onlyBuiltDependencies`; la aprobación de `bcrypt`, `@parcel/watcher` y `@apollo/protobufjs` vive en `pnpm-workspace.yaml` (`allowBuilds`).
 - **Sincronización del esquema.** `DB_SYNC=true` es práctico para el taller; en un proyecto real se usarían migraciones.
-- **Despliegue.** La URL final queda pendiente hasta que el blueprint se ejecute en Render.
+- **Despliegue.** Desplegado en Render con el blueprint de `render.yaml`. Revisar el Sandbox y la colección de Postman contra la URL pública.
