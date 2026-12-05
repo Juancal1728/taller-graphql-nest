@@ -1,0 +1,479 @@
+# ------------------------------------------------------
+# THIS FILE WAS AUTOMATICALLY GENERATED (DO NOT MODIFY)
+# ------------------------------------------------------
+
+"""Correos de estudiantes existentes que se suman al proyecto"""
+input AddMembersInput {
+  """Correos de estudiantes ya registrados"""
+  emails: [String!]!
+}
+
+input AssignStudentsInput {
+  studentIds: [ID!]!
+}
+
+type AuthResponse {
+  token: String!
+  user: User!
+}
+
+input BulkCreateProgramInput {
+  programs: [CreateProgramInput!]!
+}
+
+"""Categoría de receta (Desayuno, Snack, Rápido...)"""
+type Category {
+  id: ID!
+  name: String!
+}
+
+"""Proyecto (club) con su dueño"""
+type Club {
+  createdBy: User
+  description: String
+  id: ID!
+  maxMembers: Int!
+
+  """Estudiantes del proyecto"""
+  members: [Student!]
+  name: String!
+}
+
+"""Comentario de un usuario sobre un proyecto"""
+type Comment {
+  author: User!
+  club: Club!
+  content: String!
+  createdAt: DateTime!
+  id: ID!
+
+  """Reacciones del comentario, de la más vieja a la más nueva."""
+  reactions: [Reaction!]!
+}
+
+input CreateClubInput {
+  description: String
+  maxMembers: Int!
+  name: String!
+}
+
+input CreateCommentInput {
+  clubId: ID!
+  content: String!
+}
+
+input CreateProgramInput {
+  code: String!
+  credits: Int!
+  name: String!
+}
+
+input CreateStudentInput {
+  age: Int!
+  email: String!
+  favoriteSubjects: [String!]
+  gender: Gender!
+  grades: [GradeInput!]
+  isActive: Boolean!
+  name: String!
+}
+
+input CreateUserInput {
+  email: String!
+  fullName: String!
+  password: String!
+  roles: [String!]
+}
+
+"""
+A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date-time format.
+"""
+scalar DateTime
+
+"""Ingrediente en la nevera del usuario"""
+type FridgeItem {
+  id: ID!
+  ingredient: Ingredient!
+}
+
+"""Sugerencia de receta según la nevera del usuario"""
+type FridgeSuggestion {
+  """true si no falta ningún ingrediente"""
+  canPrepare: Boolean!
+
+  """Ingredientes de la receta que ya están en la nevera"""
+  matchedIngredients: Int!
+
+  """Ingredientes que faltan"""
+  missingIngredients: [Ingredient!]!
+  recipe: Recipe!
+
+  """Total de ingredientes de la receta"""
+  totalIngredients: Int!
+}
+
+enum Gender {
+  Female
+  Male
+  Other
+}
+
+"""Calificación de un estudiante en una materia"""
+type Grade {
+  grade: Int!
+  id: ID!
+  subject: String!
+}
+
+input GradeInput {
+  grade: Int!
+  subject: String!
+}
+
+"""Ingrediente del catálogo, con sus valores nutricionales por 100 g"""
+type Ingredient {
+  caloriesPer100g: Float!
+  carbsPer100g: Float!
+  fatPer100g: Float!
+  gramsPerUnit: Float
+  id: ID!
+  name: String!
+  proteinPer100g: Float!
+  type: IngredientType!
+}
+
+enum IngredientType {
+  DAIRY
+  FRESH
+  PANTRY
+  PROTEIN
+}
+
+input Login {
+  email: String!
+  password: String!
+}
+
+input MacroGoalsInput {
+  """kcal por día"""
+  dailyCalories: Int!
+
+  """g de carbohidratos por día"""
+  dailyCarbs: Int!
+
+  """g de grasas por día"""
+  dailyFat: Int!
+
+  """g de proteína por día"""
+  dailyProtein: Int!
+}
+
+"""Plan semanal de comidas"""
+type MealPlan {
+  createdAt: DateTime!
+  entries: [MealPlanEntry!]!
+  id: ID!
+
+  """Lunes de la semana (YYYY-MM-DD)"""
+  weekStartDate: String!
+}
+
+"""Una comida del plan: receta asignada a un día y una franja"""
+type MealPlanEntry {
+  dayOfWeek: Int!
+  id: ID!
+  mealType: MealType!
+  recipe: Recipe!
+}
+
+enum MealType {
+  BREAKFAST
+  DINNER
+  LUNCH
+  SNACK
+}
+
+type Mutation {
+  """
+  Suma estudiantes ya registrados por correo. Dueño o administrador; respeta maxMembers.
+  """
+  addClubMembers(addMembersInput: AddMembersInput!, id: ID!): Club!
+  addComment(createCommentInput: CreateCommentInput!): Comment!
+
+  """Agrega un ingrediente a tu nevera."""
+  addFridgeIngredient(ingredientId: ID!): FridgeItem!
+
+  """
+  Solo administradores. Conserva los estudiantes que ya tiene el programa.
+  """
+  assignStudents(assignStudentsInput: AssignStudentsInput!, id: ID!): Program!
+
+  """Solo administradores. Todo o nada."""
+  bulkCreatePrograms(bulkCreateProgramInput: BulkCreateProgramInput!): [Program!]!
+
+  """El autenticado queda como dueño."""
+  createClub(createClubInput: CreateClubInput!): Club!
+
+  """Solo administradores."""
+  createProgram(createProgramInput: CreateProgramInput!): Program!
+
+  """Solo docentes (rol teacher)."""
+  createStudent(createStudentInput: CreateStudentInput!): Student!
+
+  """Solo superadmin."""
+  createUser(createUserInput: CreateUserInput!): User!
+
+  """Dueño o administrador."""
+  deleteClub(id: ID!): Boolean!
+
+  """Autor o administrador."""
+  deleteComment(id: ID!): Boolean!
+
+  """Solo superadmin."""
+  deleteUser(id: ID!): Boolean!
+
+  """
+  Arma el plan de la semana actual con tus metas de macros. Reemplaza el plan anterior de la semana.
+  """
+  generateMealPlan: MealPlan!
+
+  """Devuelve el usuario y un JWT."""
+  login(loginInput: Login!): AuthResponse!
+
+  """Crea o cambia la reacción del usuario autenticado en un comentario."""
+  reactToComment(commentId: ID!, type: ReactionType!): Reaction!
+
+  """Quita un ingrediente de tu nevera."""
+  removeFridgeIngredient(ingredientId: ID!): Boolean!
+
+  """Quita la reacción del usuario autenticado en un comentario."""
+  removeReaction(commentId: ID!): Boolean!
+
+  """Solo administradores."""
+  removeStudent(id: ID!): Boolean!
+
+  """
+  Borra estudiantes, programas y proyectos y vuelve a insertar los datos iniciales. Solo superadmin.
+  """
+  runSeed: String!
+
+  """Registro público. La cuenta nace como usuario regular."""
+  signup(signupInput: Register!): AuthResponse!
+
+  """Dueño o administrador."""
+  updateClub(id: ID!, updateClubInput: UpdateClubInput!): Club!
+
+  """Autor o administrador."""
+  updateComment(id: ID!, updateCommentInput: UpdateCommentInput!): Comment!
+
+  """Metas diarias de calorías y macros del usuario autenticado."""
+  updateMacroGoals(macroGoalsInput: MacroGoalsInput!): User!
+
+  """
+  Cualquier usuario autenticado. Si llegan grades, reemplazan las anteriores.
+  """
+  updateStudent(id: ID!, updateStudentInput: UpdateStudentInput!): Student!
+
+  """Solo superadmin."""
+  updateUser(id: ID!, updateUserInput: UpdateUserInput!): User!
+}
+
+input PaginationInput {
+  limit: Int
+  skip: Int
+}
+
+"""Programa académico"""
+type Program {
+  code: String!
+  createdBy: User
+  credits: Int!
+  id: ID!
+  name: String!
+
+  """Solo en el detalle de un programa"""
+  students: [Student!]
+}
+
+type Query {
+  """Categorías de recetas, por nombre."""
+  categories: [Category!]!
+
+  """Un proyecto por id. Dueño o administrador."""
+  club(id: ID!): Club!
+
+  """Tus proyectos paginados, por nombre. Un administrador ve todos."""
+  clubs(paginationInput: PaginationInput!): [Club!]!
+
+  """Del más nuevo al más viejo."""
+  commentsByClub(clubId: ID!): [Comment!]!
+
+  """Tu plan de la semana actual."""
+  currentMealPlan: MealPlan!
+
+  """Ingredientes de tu nevera, por nombre."""
+  fridgeItems: [FridgeItem!]!
+
+  """
+  Recetas que puedes preparar con tu nevera. maxMissing permite faltantes (0 a 10).
+  """
+  fridgeSuggestions(maxMissing: Int! = 0): [FridgeSuggestion!]!
+
+  """Ingredientes paginados, por nombre."""
+  ingredients(paginationInput: PaginationInput!): [Ingredient!]!
+
+  """Usuario autenticado actual."""
+  me: User!
+
+  """Un programa por id, con sus estudiantes."""
+  program(id: ID!): Program!
+
+  """Programas paginados, por nombre."""
+  programs(paginationInput: PaginationInput!): [Program!]!
+
+  """Una receta por id, con sus ingredientes."""
+  recipe(id: ID!): Recipe!
+
+  """Recetas paginadas, por nombre."""
+  recipes(paginationInput: PaginationInput!): [Recipe!]!
+
+  """Lista de compras de la semana: cantidades totales por ingrediente."""
+  shoppingList: [ShoppingItem!]!
+
+  """Por id (UUID), nombre o apodo."""
+  student(term: String!): Student!
+
+  """Estudiantes paginados, por nombre."""
+  students(paginationInput: PaginationInput!): [Student!]!
+
+  """Cualquier usuario autenticado."""
+  users: [User!]!
+}
+
+"""Reacción de un usuario a un comentario"""
+type Reaction {
+  createdAt: DateTime!
+  id: ID!
+  type: ReactionType!
+  user: User!
+}
+
+enum ReactionType {
+  INSIGHTFUL
+  LIKE
+  LOVE
+}
+
+"""Receta del catálogo, con macros por porción"""
+type Recipe {
+  calories: Float!
+  carbs: Float!
+  category: Category!
+  description: String
+  fat: Float!
+  id: ID!
+  ingredients: [RecipeIngredient!]!
+  name: String!
+  prepTimeMinutes: Int!
+  protein: Float!
+  servingSize: Int!
+}
+
+"""
+Línea de una receta: cantidad de un ingrediente para la receta completa
+"""
+type RecipeIngredient {
+  id: ID!
+  ingredient: Ingredient!
+  quantity: Float!
+  unit: Unit!
+}
+
+input Register {
+  email: String!
+  fullName: String!
+  password: String!
+}
+
+"""Línea de la lista de compras semanal"""
+type ShoppingItem {
+  ingredientId: ID!
+
+  """
+  Texto listo para mostrar, p. ej. "1,2 kg de pechuga de pollo"
+  """
+  label: String!
+  name: String!
+
+  """Cantidad a comprar, redondeada hacia arriba"""
+  quantity: Int!
+  type: IngredientType!
+  unit: Unit!
+}
+
+"""Estudiante con sus calificaciones"""
+type Student {
+  age: Int
+  email: String!
+  favoriteSubjects: [String!]!
+  gender: Gender!
+  grades: [Grade!]!
+  id: ID!
+  isActive: Boolean!
+  name: String!
+  nickname: String!
+}
+
+enum Unit {
+  GRAMS
+  MILLILITERS
+  UNIT
+}
+
+input UpdateClubInput {
+  description: String
+  maxMembers: Int
+  name: String
+}
+
+input UpdateCommentInput {
+  content: String!
+}
+
+input UpdateStudentInput {
+  age: Int
+  email: String
+  favoriteSubjects: [String!]
+  gender: Gender
+  grades: [GradeInput!]
+  isActive: Boolean
+  name: String
+}
+
+input UpdateUserInput {
+  email: String
+  fullName: String
+  isActive: Boolean
+  password: String
+  roles: [String!]
+}
+
+"""Usuario del sistema"""
+type User {
+  """Meta diaria de calorías (kcal)"""
+  dailyCalories: Int
+
+  """Meta diaria de carbohidratos (g)"""
+  dailyCarbs: Int
+
+  """Meta diaria de grasas (g)"""
+  dailyFat: Int
+
+  """Meta diaria de proteína (g)"""
+  dailyProtein: Int
+  email: String!
+  fullName: String!
+  id: ID!
+  isActive: Boolean!
+  roles: [String!]!
+}
