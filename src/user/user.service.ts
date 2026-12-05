@@ -25,7 +25,7 @@ import { definedOnly } from '../common/defined-only';
 import { pgErrorCode } from '../common/pg-error-code';
 import { ValidRoles } from './enums/valid-roles.enum';
 
-const DEFAULT_ROLES: string[] = ['teacher'];
+const DEFAULT_ROLES: ValidRoles[] = [ValidRoles.user];
 const SALT_ROUNDS = 10;
 
 @Injectable()
@@ -83,7 +83,7 @@ export class UserService implements OnApplicationBootstrap {
 
   /**
    * Crea el superadmin desde SUPERADMIN_EMAIL y SUPERADMIN_PASSWORD al arrancar.
-   * Es idempotente: si la cuenta ya existe, solo se asegura de que tenga el rol super-user.
+   * Es idempotente: si la cuenta ya existe, solo se asegura de que tenga el rol superadmin.
    */
   async onApplicationBootstrap(): Promise<void> {
     const email = process.env.SUPERADMIN_EMAIL?.toLowerCase().trim();
@@ -92,14 +92,14 @@ export class UserService implements OnApplicationBootstrap {
 
     const existing = await this.userRepository.findOneBy({ email });
     if (existing) {
-      if (existing.roles.includes(ValidRoles.superUser)) return;
+      if (existing.roles.includes(ValidRoles.superadmin)) return;
       await this.userRepository.save(
         this.userRepository.merge(existing, {
-          roles: [...existing.roles, ValidRoles.superUser],
+          roles: [...existing.roles, ValidRoles.superadmin],
         }),
       );
       this.logger.log(
-        'Rol super-user asignado a la cuenta de SUPERADMIN_EMAIL',
+        'Rol superadmin asignado a la cuenta de SUPERADMIN_EMAIL',
       );
       return;
     }
@@ -108,7 +108,7 @@ export class UserService implements OnApplicationBootstrap {
       email,
       password,
       fullName: 'Superadmin',
-      roles: [ValidRoles.superUser],
+      roles: [ValidRoles.superadmin],
     });
     this.logger.log('Superadmin creado desde SUPERADMIN_EMAIL');
   }
@@ -151,7 +151,7 @@ export class UserService implements OnApplicationBootstrap {
     email: string;
     password: string;
     fullName: string;
-    roles: string[];
+    roles: ValidRoles[];
   }): Promise<User> {
     const user = this.userRepository.create({
       ...data,

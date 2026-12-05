@@ -3,6 +3,7 @@ import { Args, ID, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { Auth } from '../user/decorators/auth.decorator';
 import { GetUser } from '../user/decorators/get-user.decorator';
 import { User } from '../user/entities/user.entity';
+import { PaginationInput } from '../common/dto/pagination.input';
 import { CreateCommentInput } from './dto/create-comment.input';
 import { UpdateCommentInput } from './dto/update-comment.input';
 import { Comment } from './entities/comment.entity';
@@ -14,13 +15,16 @@ export class CommentResolver {
 
   @Query(() => [Comment], {
     name: 'commentsByClub',
-    description: 'Del más nuevo al más viejo.',
+    description:
+      'Comentarios de un proyecto, del más nuevo al más viejo. Paginado.',
   })
   @Auth()
   commentsByClub(
     @Args('clubId', { type: () => ID }, ParseUUIDPipe) clubId: string,
+    @Args('paginationInput', { nullable: true })
+    paginationInput?: PaginationInput,
   ) {
-    return this.commentService.findByClub(clubId);
+    return this.commentService.findByClub(clubId, paginationInput);
   }
 
   @Mutation(() => Comment, { name: 'addComment' })
@@ -34,7 +38,7 @@ export class CommentResolver {
 
   @Mutation(() => Comment, {
     name: 'updateComment',
-    description: 'Autor o administrador.',
+    description: 'Autor o superadmin.',
   })
   @Auth()
   updateComment(
@@ -47,7 +51,7 @@ export class CommentResolver {
 
   @Mutation(() => Boolean, {
     name: 'deleteComment',
-    description: 'Autor o administrador.',
+    description: 'Autor o superadmin.',
   })
   @Auth()
   deleteComment(

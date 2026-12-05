@@ -10,9 +10,12 @@ import { Repository } from 'typeorm';
 import { Comment } from './entities/comment.entity';
 import { CreateCommentInput } from './dto/create-comment.input';
 import { UpdateCommentInput } from './dto/update-comment.input';
+import { PaginationInput } from '../common/dto/pagination.input';
 import { ClubService } from '../club/club.service';
 import { User } from '../user/entities/user.entity';
 import { PRIVILEGED_ROLES } from '../user/enums/valid-roles.enum';
+
+const DEFAULT_LIMIT = 10;
 
 @Injectable()
 export class CommentService {
@@ -34,15 +37,21 @@ export class CommentService {
     return this.save(comment);
   }
 
-  findByClub(clubId: string): Promise<Comment[]> {
+  /** Comentarios de un proyecto, del más nuevo al más viejo, paginados. */
+  findByClub(
+    clubId: string,
+    pagination?: PaginationInput | null,
+  ): Promise<Comment[]> {
     return this.commentRepository.find({
       where: { club: { id: clubId } },
       relations: { author: true, club: true },
       order: { createdAt: 'DESC' },
+      take: pagination?.limit ?? DEFAULT_LIMIT,
+      skip: pagination?.skip ?? 0,
     });
   }
 
-  /** Autor o administrador. */
+  /** Autor o superadmin. */
   async update(
     id: string,
     input: UpdateCommentInput,
@@ -53,7 +62,7 @@ export class CommentService {
     return this.save(this.commentRepository.merge(comment, input));
   }
 
-  /** Autor o administrador. */
+  /** Autor o superadmin. */
   async remove(id: string, actor: User): Promise<boolean> {
     const comment = await this.findOne(id);
     this.assertCanModify(comment, actor);
@@ -77,7 +86,7 @@ export class CommentService {
     );
     if (!isAuthor && !isPrivileged) {
       throw new ForbiddenException(
-        'Solo el autor o un administrador puede modificar este comentario',
+        'Solo el autor o un superadmin puede modificar este comentario',
       );
     }
   }

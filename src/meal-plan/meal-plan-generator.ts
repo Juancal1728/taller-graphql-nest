@@ -92,7 +92,7 @@ export function generateWeeklyPlan(
 }
 
 // Recetas candidatas para cada franja. Si una franja se queda sin recetas
-// (p. ej. el admin borró los snacks), se usa todo el catálogo.
+// (p. ej. el usuario borró los snacks), se usa todo el catálogo.
 function buildPools(recipes: PlanRecipe[]): Map<MealType, PlanRecipe[]> {
   const breakfast = recipes.filter((r) => r.category === BREAKFAST_CATEGORY);
   const snack = recipes.filter((r) => r.category === SNACK_CATEGORY);

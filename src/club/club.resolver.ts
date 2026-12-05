@@ -9,7 +9,6 @@ import { UpdateClubInput } from './dto/update-club.input';
 import { AddMembersInput } from './dto/add-members.input';
 import { Club } from './entities/club.entity';
 import { ClubService } from './club.service';
-import { ValidRoles } from '../user/enums/valid-roles.enum';
 
 @Resolver('Club')
 export class ClubResolver {
@@ -17,8 +16,7 @@ export class ClubResolver {
 
   @Query(() => [Club], {
     name: 'clubs',
-    description:
-      'Tus proyectos paginados, por nombre. Un administrador ve todos.',
+    description: 'Tus proyectos paginados, por nombre. Un superadmin ve todos.',
   })
   @Auth()
   clubs(
@@ -30,7 +28,7 @@ export class ClubResolver {
 
   @Query(() => Club, {
     name: 'club',
-    description: 'Un proyecto por id. Dueño o administrador.',
+    description: 'Un proyecto por id. Dueño o superadmin.',
   })
   @Auth()
   club(
@@ -54,7 +52,7 @@ export class ClubResolver {
 
   @Mutation(() => Club, {
     name: 'updateClub',
-    description: 'Dueño o administrador.',
+    description: 'Dueño o superadmin.',
   })
   @Auth()
   updateClub(
@@ -67,7 +65,7 @@ export class ClubResolver {
 
   @Mutation(() => Boolean, {
     name: 'deleteClub',
-    description: 'Dueño o administrador.',
+    description: 'Dueño o superadmin.',
   })
   @Auth()
   deleteClub(
@@ -80,9 +78,9 @@ export class ClubResolver {
   @Mutation(() => Club, {
     name: 'addClubMembers',
     description:
-      'Suma estudiantes ya registrados por correo. Dueño o administrador; respeta maxMembers.',
+      'Suma estudiantes ya registrados por correo. Dueño o superadmin; respeta maxMembers.',
   })
-  @Auth(ValidRoles.admin, ValidRoles.teacher)
+  @Auth()
   addClubMembers(
     @Args('id', { type: () => ID }, ParseUUIDPipe) id: string,
     @Args('addMembersInput') addMembersInput: AddMembersInput,

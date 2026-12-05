@@ -41,7 +41,7 @@ export class ClubService {
     return this.save(club);
   }
 
-  /** Un usuario regular ve solo sus proyectos; un administrador ve todos. */
+  /** Un usuario regular ve solo sus proyectos; un superadmin ve todos. */
   findAll(
     { limit = DEFAULT_LIMIT, skip = 0 }: PaginationInput,
     actor: User,
@@ -55,12 +55,12 @@ export class ClubService {
     });
   }
 
-  /** Dueño o administrador. Otro usuario recibe Forbidden. */
+  /** Dueño o superadmin. Otro usuario recibe Forbidden. */
   async findVisible(id: string, actor: User): Promise<Club> {
     const club = await this.findOne(id);
     if (!canManage(club, actor)) {
       throw new ForbiddenException(
-        'Solo el creador o un administrador puede ver este proyecto',
+        'Solo el creador o un superadmin puede ver este proyecto',
       );
     }
     return club;
@@ -75,14 +75,14 @@ export class ClubService {
     return club;
   }
 
-  /** Dueño o administrador. */
+  /** Dueño o superadmin. */
   async update(id: string, input: UpdateClubInput, actor: User): Promise<Club> {
     const club = await this.findOne(id);
     this.assertCanManage(club, actor);
     return this.save(this.clubRepository.merge(club, definedOnly(input)));
   }
 
-  /** Dueño o administrador. */
+  /** Dueño o superadmin. */
   async remove(id: string, actor: User): Promise<boolean> {
     const club = await this.findOne(id);
     this.assertCanManage(club, actor);
@@ -91,7 +91,7 @@ export class ClubService {
   }
 
   /**
-   * Dueño o administrador. Solo suma estudiantes ya registrados, sin repetir,
+   * Dueño o superadmin. Solo suma estudiantes ya registrados, sin repetir,
    * y respeta el tope maxMembers. Todo o nada: una sola transacción.
    */
   async addMembers(
@@ -140,7 +140,7 @@ export class ClubService {
   private assertCanManage(club: Club, actor: User): void {
     if (!canManage(club, actor)) {
       throw new ForbiddenException(
-        'Solo el creador o un administrador puede modificar este proyecto',
+        'Solo el creador o un superadmin puede modificar este proyecto',
       );
     }
   }

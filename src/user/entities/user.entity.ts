@@ -6,6 +6,7 @@ import {
   Entity,
   PrimaryGeneratedColumn,
 } from 'typeorm';
+import { ValidRoles } from '../enums/valid-roles.enum';
 
 @ObjectType({ description: 'Usuario del sistema' })
 @Entity()
@@ -30,9 +31,9 @@ export class User {
   @Column('bool', { default: true })
   isActive: boolean;
 
-  @Field(() => [String])
-  @Column({ type: 'text', array: true, default: ['teacher'] })
-  roles: string[];
+  @Field(() => [ValidRoles])
+  @Column({ type: 'text', array: true, default: [ValidRoles.user] })
+  roles: ValidRoles[];
 
   // Metas diarias. Se usan para armar el plan semanal; sin ellas no hay plan.
   @Field(() => Int, {

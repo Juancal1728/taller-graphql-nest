@@ -60,13 +60,13 @@ export class UserResolver {
   }
 
   @Mutation(() => User, { name: 'createUser', description: 'Solo superadmin.' })
-  @Auth(ValidRoles.superUser)
+  @Auth(ValidRoles.superadmin)
   createUser(@Args('createUserInput') createUserInput: CreateUserInput) {
     return this.userService.createUser(createUserInput);
   }
 
   @Mutation(() => User, { name: 'updateUser', description: 'Solo superadmin.' })
-  @Auth(ValidRoles.superUser)
+  @Auth(ValidRoles.superadmin)
   updateUser(
     @Args('id', { type: () => ID }, ParseUUIDPipe) id: string,
     @Args('updateUserInput') updateUserInput: UpdateUserInput,
@@ -78,7 +78,7 @@ export class UserResolver {
     name: 'deleteUser',
     description: 'Solo superadmin.',
   })
-  @Auth(ValidRoles.superUser)
+  @Auth(ValidRoles.superadmin)
   deleteUser(
     @Args('id', { type: () => ID }, ParseUUIDPipe) id: string,
     @GetUser() actor: User,

@@ -1,15 +1,17 @@
+import { ValidRoles } from '../../user/enums/valid-roles.enum';
+
 export const seedUsers = [
   {
     email: 'admin@icesi.edu.co',
     password: 'Admin12345',
     fullName: 'Admin Icesi',
-    roles: ['admin'],
+    roles: [ValidRoles.superadmin],
   },
   {
-    email: 'teacher@icesi.edu.co',
+    email: 'usuario@icesi.edu.co',
     password: 'Teacher12345',
     fullName: 'Teacher Icesi',
-    roles: ['teacher'],
+    roles: [ValidRoles.user],
   },
 ];
 

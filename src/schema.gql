@@ -82,7 +82,7 @@ input CreateUserInput {
   email: String!
   fullName: String!
   password: String!
-  roles: [String!]
+  roles: [ValidRoles!]
 }
 
 """
@@ -195,7 +195,7 @@ enum MealType {
 
 type Mutation {
   """
-  Suma estudiantes ya registrados por correo. Dueño o administrador; respeta maxMembers.
+  Suma estudiantes ya registrados por correo. Dueño o superadmin; respeta maxMembers.
   """
   addClubMembers(addMembersInput: AddMembersInput!, id: ID!): Club!
   addComment(createCommentInput: CreateCommentInput!): Comment!
@@ -203,30 +203,28 @@ type Mutation {
   """Agrega un ingrediente a tu nevera."""
   addFridgeIngredient(ingredientId: ID!): FridgeItem!
 
-  """
-  Solo administradores. Conserva los estudiantes que ya tiene el programa.
-  """
+  """Solo superadmin. Conserva los estudiantes que ya tiene el programa."""
   assignStudents(assignStudentsInput: AssignStudentsInput!, id: ID!): Program!
 
-  """Solo administradores. Todo o nada."""
+  """Solo superadmin. Todo o nada."""
   bulkCreatePrograms(bulkCreateProgramInput: BulkCreateProgramInput!): [Program!]!
 
   """El autenticado queda como dueño."""
   createClub(createClubInput: CreateClubInput!): Club!
 
-  """Solo administradores."""
+  """Solo superadmin."""
   createProgram(createProgramInput: CreateProgramInput!): Program!
 
-  """Solo docentes (rol teacher)."""
+  """Cualquier usuario autenticado."""
   createStudent(createStudentInput: CreateStudentInput!): Student!
 
   """Solo superadmin."""
   createUser(createUserInput: CreateUserInput!): User!
 
-  """Dueño o administrador."""
+  """Dueño o superadmin."""
   deleteClub(id: ID!): Boolean!
 
-  """Autor o administrador."""
+  """Autor o superadmin."""
   deleteComment(id: ID!): Boolean!
 
   """Solo superadmin."""
@@ -249,7 +247,7 @@ type Mutation {
   """Quita la reacción del usuario autenticado en un comentario."""
   removeReaction(commentId: ID!): Boolean!
 
-  """Solo administradores."""
+  """Solo superadmin."""
   removeStudent(id: ID!): Boolean!
 
   """
@@ -260,10 +258,10 @@ type Mutation {
   """Registro público. La cuenta nace como usuario regular."""
   signup(signupInput: Register!): AuthResponse!
 
-  """Dueño o administrador."""
+  """Dueño o superadmin."""
   updateClub(id: ID!, updateClubInput: UpdateClubInput!): Club!
 
-  """Autor o administrador."""
+  """Autor o superadmin."""
   updateComment(id: ID!, updateCommentInput: UpdateCommentInput!): Comment!
 
   """Metas diarias de calorías y macros del usuario autenticado."""
@@ -279,6 +277,7 @@ type Mutation {
 }
 
 input PaginationInput {
+  """Registros por página, de 1 a 100"""
   limit: Int
   skip: Int
 }
@@ -299,14 +298,14 @@ type Query {
   """Categorías de recetas, por nombre."""
   categories: [Category!]!
 
-  """Un proyecto por id. Dueño o administrador."""
+  """Un proyecto por id. Dueño o superadmin."""
   club(id: ID!): Club!
 
-  """Tus proyectos paginados, por nombre. Un administrador ve todos."""
+  """Tus proyectos paginados, por nombre. Un superadmin ve todos."""
   clubs(paginationInput: PaginationInput!): [Club!]!
 
-  """Del más nuevo al más viejo."""
-  commentsByClub(clubId: ID!): [Comment!]!
+  """Comentarios de un proyecto, del más nuevo al más viejo. Paginado."""
+  commentsByClub(clubId: ID!, paginationInput: PaginationInput): [Comment!]!
 
   """Tu plan de la semana actual."""
   currentMealPlan: MealPlan!
@@ -455,7 +454,7 @@ input UpdateUserInput {
   fullName: String
   isActive: Boolean
   password: String
-  roles: [String!]
+  roles: [ValidRoles!]
 }
 
 """Usuario del sistema"""
@@ -475,5 +474,11 @@ type User {
   fullName: String!
   id: ID!
   isActive: Boolean!
-  roles: [String!]!
+  roles: [ValidRoles!]!
+}
+
+"""Roles de la aplicación: superadmin o user"""
+enum ValidRoles {
+  superadmin
+  user
 }

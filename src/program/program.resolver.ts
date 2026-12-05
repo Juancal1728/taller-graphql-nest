@@ -35,9 +35,9 @@ export class ProgramResolver {
 
   @Mutation(() => Program, {
     name: 'createProgram',
-    description: 'Solo administradores.',
+    description: 'Solo superadmin.',
   })
-  @Auth(ValidRoles.admin)
+  @Auth(ValidRoles.superadmin)
   createProgram(
     @Args('createProgramInput') createProgramInput: CreateProgramInput,
     @GetUser() user: User,
@@ -47,9 +47,9 @@ export class ProgramResolver {
 
   @Mutation(() => [Program], {
     name: 'bulkCreatePrograms',
-    description: 'Solo administradores. Todo o nada.',
+    description: 'Solo superadmin. Todo o nada.',
   })
-  @Auth(ValidRoles.admin)
+  @Auth(ValidRoles.superadmin)
   bulkCreatePrograms(
     @Args('bulkCreateProgramInput')
     bulkCreateProgramInput: BulkCreateProgramInput,
@@ -61,9 +61,9 @@ export class ProgramResolver {
   @Mutation(() => Program, {
     name: 'assignStudents',
     description:
-      'Solo administradores. Conserva los estudiantes que ya tiene el programa.',
+      'Solo superadmin. Conserva los estudiantes que ya tiene el programa.',
   })
-  @Auth(ValidRoles.admin)
+  @Auth(ValidRoles.superadmin)
   assignStudents(
     @Args('id', { type: () => ID }, ParseUUIDPipe) id: string,
     @Args('assignStudentsInput') assignStudentsInput: AssignStudentsInput,

@@ -12,7 +12,7 @@ export class SeedResolver {
     description:
       'Borra estudiantes, programas y proyectos y vuelve a insertar los datos iniciales. Solo superadmin.',
   })
-  @Auth(ValidRoles.superUser)
+  @Auth(ValidRoles.superadmin)
   runSeed() {
     return this.seedService.runSeed();
   }

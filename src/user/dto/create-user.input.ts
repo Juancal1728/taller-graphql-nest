@@ -8,9 +8,9 @@ const ROLE_VALUES = Object.values(ValidRoles) as string[];
 /** Solo superadmin. Sin roles, la cuenta nace como usuario regular (teacher). */
 @InputType()
 export class CreateUserInput extends Register {
-  @Field(() => [String], { nullable: true })
+  @Field(() => [ValidRoles], { nullable: true })
   @IsOptional()
   @IsArray()
   @IsIn(ROLE_VALUES, { each: true })
-  roles?: string[];
+  roles?: ValidRoles[];
 }

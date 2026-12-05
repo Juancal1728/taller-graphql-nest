@@ -52,7 +52,7 @@ describe('GraphQL API (e2e)', () => {
   const superadmin = () => {
     rootAccount ??= signup('root').then(async ({ token, id }) => {
       await dataSource.query(
-        `UPDATE "user" SET roles = ARRAY['super-user']::text[] WHERE id = $1`,
+        `UPDATE "user" SET roles = ARRAY['superadmin']::text[] WHERE id = $1`,
         [id],
       );
       return { token, id };
@@ -111,14 +111,14 @@ describe('GraphQL API (e2e)', () => {
       const body = await gql('{ me { email roles } }', {}, token);
       assert.deepEqual(body.data.me, {
         email: emailOf('me'),
-        roles: ['teacher'],
+        roles: ['user'],
       });
     });
   });
 
   describe('roles y usuarios', () => {
-    it('un teacher no puede crear usuarios', async () => {
-      const { token } = await signup('teacher');
+    it('un usuario regular no puede crear usuarios', async () => {
+      const { token } = await signup('usuario');
       const body = await gql(
         `mutation($createUserInput: CreateUserInput!) { createUser(createUserInput: $createUserInput) { id } }`,
         {
@@ -133,7 +133,7 @@ describe('GraphQL API (e2e)', () => {
       assert.match(body.errors?.[0].message ?? '', /needs a valid role/);
     });
 
-    it('el superadmin crea un usuario con rol admin y lo lista', async () => {
+    it('el superadmin crea un usuario con rol superadmin y lo lista', async () => {
       const root = await superadmin();
       const created = await gql(
         `mutation($createUserInput: CreateUserInput!) { createUser(createUserInput: $createUserInput) { email roles } }`,
@@ -142,12 +142,12 @@ describe('GraphQL API (e2e)', () => {
             email: emailOf('admin'),
             password: 'secret123',
             fullName: 'Admin Test',
-            roles: ['admin'],
+            roles: ['superadmin'],
           },
         },
         root.token,
       );
-      assert.deepEqual(created.data.createUser.roles, ['admin']);
+      assert.deepEqual(created.data.createUser.roles, ['superadmin']);
 
       const list = await gql('{ users { email } }', {}, root.token);
       const emails = list.data.users.map((u: { email: string }) => u.email);
@@ -169,7 +169,7 @@ describe('GraphQL API (e2e)', () => {
   });
 
   describe('proyectos (clubs)', () => {
-    it('solo el dueño o un administrador puede editar un proyecto', async () => {
+    it('solo el dueño o un superadmin puede editar un proyecto', async () => {
       const owner = await signup('owner');
       const other = await signup('other');
 
@@ -292,7 +292,7 @@ describe('GraphQL API (e2e)', () => {
         String.fromCharCode(65 + Math.floor(Math.random() * 26)),
       ).join('');
 
-    it('un teacher crea un estudiante, calcula su apodo y lo busca por nombre', async () => {
+    it('un usuario regular crea un estudiante, calcula su apodo y lo busca por nombre', async () => {
       const { token } = await signup('docente');
       const name = `Estudiante ${suffix}`;
 
@@ -327,7 +327,7 @@ describe('GraphQL API (e2e)', () => {
       ]);
     });
 
-    it('un teacher no puede eliminar un estudiante', async () => {
+    it('un usuario regular no puede eliminar un estudiante', async () => {
       const { token } = await signup('docente-borra');
       const body = await gql(
         `mutation($id: ID!) { removeStudent(id: $id) }`,
@@ -337,7 +337,7 @@ describe('GraphQL API (e2e)', () => {
       assert.match(body.errors?.[0].message ?? '', /needs a valid role/);
     });
 
-    it('el admin crea un programa, asigna estudiantes y conserva los que ya tenía', async () => {
+    it('el superadmin crea un programa, asigna estudiantes y conserva los que ya tenía', async () => {
       const root = await superadmin();
       await gql(
         `mutation($createUserInput: CreateUserInput!) { createUser(createUserInput: $createUserInput) { id } }`,
@@ -346,7 +346,7 @@ describe('GraphQL API (e2e)', () => {
             email: emailOf('programas'),
             password: 'secret123',
             fullName: 'Programas Test',
-            roles: ['admin'],
+            roles: ['superadmin'],
           },
         },
         root.token,
@@ -409,7 +409,7 @@ describe('GraphQL API (e2e)', () => {
   });
 
   describe('comentarios', () => {
-    it('solo el autor o un administrador puede borrar un comentario', async () => {
+    it('solo el autor o un superadmin puede borrar un comentario', async () => {
       const author = await signup('author');
       const reader = await signup('reader');
 
@@ -675,6 +675,54 @@ describe('GraphQL API (e2e)', () => {
       const { token } = await signup('sin-plan');
       const body = await gql(`query { currentMealPlan { id } }`, {}, token);
       assert.match(body.errors?.[0].message ?? '', /No tienes un plan/);
+    });
+  });
+
+  describe('códigos de error', () => {
+    const MISSING_ID = '00000000-0000-4000-8000-000000000000';
+
+    it('un usuario regular recibe FORBIDDEN al usar una operación de superadmin', async () => {
+      const { token } = await signup('sinpermiso');
+      const body = await gql(
+        `mutation($createUserInput: CreateUserInput!) { createUser(createUserInput: $createUserInput) { id } }`,
+        {
+          createUserInput: {
+            email: emailOf('intruso'),
+            password: 'secret123',
+            fullName: 'Intruso',
+          },
+        },
+        token,
+      );
+      assert.equal(body.errors?.[0].extensions?.code, 'FORBIDDEN');
+    });
+
+    it('un recurso que no existe responde NOT_FOUND', async () => {
+      const root = await superadmin();
+      const body = await gql(
+        `mutation($id: ID!) { deleteComment(id: $id) }`,
+        { id: MISSING_ID },
+        root.token,
+      );
+      assert.equal(body.errors?.[0].extensions?.code, 'NOT_FOUND');
+      assert.match(body.errors?.[0].message ?? '', /not found/);
+    });
+
+    it('la paginación rechaza más de 100 registros por página', async () => {
+      const { token } = await signup('pagina');
+      const body = await gql(
+        `query($clubId: ID!, $paginationInput: PaginationInput) { commentsByClub(clubId: $clubId, paginationInput: $paginationInput) { id } }`,
+        { clubId: MISSING_ID, paginationInput: { limit: 101 } },
+        token,
+      );
+      assert.equal(body.errors?.[0].extensions?.code, 'BAD_REQUEST');
+      assert.match(body.errors?.[0].message ?? '', /limit must not be greater than 100/);
+    });
+
+    it('un error no previsto no revela detalles internos', async () => {
+      const { token } = await signup('interno');
+      const body = await gql('{ noExisteEsteCampo }', {}, token);
+      assert.equal(body.errors?.[0].extensions?.code, 'GRAPHQL_VALIDATION_FAILED');
     });
   });
 

@@ -39,9 +39,9 @@ export class UpdateUserInput {
   @IsBoolean()
   isActive?: boolean;
 
-  @Field(() => [String], { nullable: true })
+  @Field(() => [ValidRoles], { nullable: true })
   @IsOptional()
   @IsArray()
   @IsIn(ROLE_VALUES, { each: true })
-  roles?: string[];
+  roles?: ValidRoles[];
 }

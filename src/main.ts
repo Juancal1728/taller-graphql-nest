@@ -10,7 +10,13 @@ async function bootstrap() {
       forbidNonWhitelisted: true,
     }),
   );
-  app.enableCors();
+  // Solo los orígenes de CORS_ORIGIN (separados por coma) pueden llamar a la API desde un navegador.
+  // Sin la variable, ningún origen cruzado queda permitido.
+  const origins =
+    process.env.CORS_ORIGIN?.split(',')
+      .map((origin) => origin.trim())
+      .filter(Boolean) ?? [];
+  app.enableCors({ origin: origins.length > 0 ? origins : false });
 
   await app.listen(process.env.PORT ?? 9000);
 }

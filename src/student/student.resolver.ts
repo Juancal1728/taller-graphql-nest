@@ -32,9 +32,9 @@ export class StudentResolver {
 
   @Mutation(() => Student, {
     name: 'createStudent',
-    description: 'Solo docentes (rol teacher).',
+    description: 'Cualquier usuario autenticado.',
   })
-  @Auth(ValidRoles.teacher)
+  @Auth()
   createStudent(
     @Args('createStudentInput') createStudentInput: CreateStudentInput,
   ) {
@@ -56,9 +56,9 @@ export class StudentResolver {
 
   @Mutation(() => Boolean, {
     name: 'removeStudent',
-    description: 'Solo administradores.',
+    description: 'Solo superadmin.',
   })
-  @Auth(ValidRoles.admin)
+  @Auth(ValidRoles.superadmin)
   removeStudent(@Args('id', { type: () => ID }, ParseUUIDPipe) id: string) {
     return this.studentService.remove(id);
   }
